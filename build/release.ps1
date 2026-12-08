@@ -420,8 +420,15 @@ if (-not $SkipCommit) {
         $summary = ($ReleaseNotes -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -First 1)
         if (-not $summary) { $summary = "bug fixes and improvements" }
         $msg = "release: PDM $Version - $summary"
-        git commit -m $msg
-        Check-Exit "git commit"
+        # Hand the message to git through a file, not -m. Windows PowerShell 5.1 splits a native
+        # command's argument at embedded double quotes, so a release note containing "..." reached
+        # git as stray pathspecs and the commit failed after everything was already published (1.5.3).
+        $msgFile = Join-Path ([System.IO.Path]::GetTempPath()) "pdm-release-$Version-commit-msg.txt"
+        [System.IO.File]::WriteAllText($msgFile, $msg, [System.Text.UTF8Encoding]::new($false))
+        git commit -F $msgFile
+        $commitExit = $LASTEXITCODE
+        Remove-Item $msgFile -Force -ErrorAction SilentlyContinue
+        if ($commitExit -ne 0) { Die "git commit failed (exit $commitExit)" }
         Ok "committed: $msg"
     }
 
