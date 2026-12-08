@@ -281,7 +281,22 @@ if (-not $SkipBuild) {
     # Assemble the update/portable zip from the runtime-free dist. Files sit at the archive
     # root so the launcher can unpack straight over the install directory.
     if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-    Compress-Archive -Path (Join-Path $distPdm "*") -DestinationPath $zipPath -CompressionLevel Optimal
+
+    # The zip (auto-update package AND portable download) carries the native host as
+    # pdm-native-host.exe.pdm-new. The browser keeps pdm-native-host.exe running whenever it is open,
+    # and update launchers before 1.5.4 could not replace a running file: they rolled the whole
+    # update back and silently relaunched the old version. Under the .pdm-new name there is nothing
+    # to overwrite, so even an old launcher installs the update; the new app then swaps the host into
+    # place on its next start (UpdateOrchestrator.FinishPendingInstall), which works while it runs.
+    # The MSI is built from dist/PDM and keeps the normal file name.
+    $zipStage = Join-Path $dist "PDM-zip-stage"
+    if (Test-Path $zipStage) { Remove-Item $zipStage -Recurse -Force }
+    Copy-Item $distPdm $zipStage -Recurse
+    $stagedHost = Join-Path $zipStage "pdm-native-host.exe"
+    if (-not (Test-Path $stagedHost)) { Die "dist/PDM has no pdm-native-host.exe to package." }
+    Rename-Item $stagedHost "pdm-native-host.exe.pdm-new"
+    Compress-Archive -Path (Join-Path $zipStage "*") -DestinationPath $zipPath -CompressionLevel Optimal
+    Remove-Item $zipStage -Recurse -Force
     if (-not (Test-Path $zipPath)) { Die "Failed to create $zipPath." }
     Ok "zipped -> $zipPath"
 

@@ -1,108 +1,130 @@
 using System.IO.Compression;
+using PDM.Updater;
 
 namespace PDM.UpdateLauncher;
 
 /// <summary>
-/// The testable core of the update swap: back up, extract-over, and roll back. Kept free of
-/// process/relaunch concerns so it can be unit-tested deterministically.
+/// The testable core of the update swap, kept free of process/relaunch concerns.
+///
+/// <para>An update is applied in two phases so the install folder is never left half-updated:</para>
+/// <list type="number">
+///   <item><b>Extract</b> the whole package into a staging folder next to the install folder. A bad
+///         package fails here, before the install folder is touched.</item>
+///   <item><b>Swap</b> each staged file into place with <see cref="InstallSwap.Replace"/>, which moves
+///         the old file aside first. Renaming works even for a file a running process has loaded
+///         (the browser's native host, a DLL held by a stray PDM instance), which is exactly what
+///         overwriting could not do. If any swap fails, every swap made so far is reversed by
+///         renaming the old files back, which is equally immune to locks.</item>
+/// </list>
+/// A package file named <c>X.pdm-new</c> is installed as <c>X</c> (see
+/// <see cref="InstallSwap.PendingSuffix"/>).
 /// </summary>
 public static class UpdateApplier
 {
-    /// <summary>Recursively copies <paramref name="source"/> into <paramref name="destination"/>.</summary>
-    public static void CopyDirectory(string source, string destination, bool overwrite = false)
+    /// <summary>Staging folder used while applying an update to <paramref name="installDir"/>.</summary>
+    public static string StagingDirFor(string installDir) => installDir.TrimEnd('\\', '/') + ".staging";
+
+    /// <summary>
+    /// Installs <paramref name="package"/> over <paramref name="installDir"/>, all or nothing. Throws
+    /// when the update could not be applied, after restoring every file it had replaced.
+    /// </summary>
+    /// <param name="package">The verified update zip.</param>
+    /// <param name="installDir">The PDM install folder.</param>
+    /// <param name="log">Receives progress and rollback notes.</param>
+    /// <returns>How many files were installed.</returns>
+    public static int Apply(string package, string installDir, Action<string>? log = null)
     {
-        Directory.CreateDirectory(destination);
-        foreach (string dir in Directory.GetDirectories(source, "*", SearchOption.AllDirectories))
+        string staging = StagingDirFor(installDir);
+        DeleteDirectory(staging);
+        ExtractTo(package, staging);
+
+        var swapped = new List<(string Destination, string? Aside)>();
+        try
         {
-            Directory.CreateDirectory(dir.Replace(source, destination));
+            foreach (string staged in Directory.GetFiles(staging, "*", SearchOption.AllDirectories))
+            {
+                string relative = Path.GetRelativePath(staging, staged);
+                if (relative.EndsWith(InstallSwap.PendingSuffix, StringComparison.OrdinalIgnoreCase))
+                {
+                    relative = relative[..^InstallSwap.PendingSuffix.Length];
+                }
+
+                string destination = Path.Combine(installDir, relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                string? aside = InstallSwap.Replace(staged, destination);
+                swapped.Add((destination, aside));
+            }
+        }
+        catch (Exception ex)
+        {
+            log?.Invoke($"Swap failed ({ex.Message}); restoring {swapped.Count} replaced file(s).");
+            for (int i = swapped.Count - 1; i >= 0; i--)
+            {
+                try
+                {
+                    InstallSwap.Undo(swapped[i].Destination, swapped[i].Aside);
+                }
+                catch (Exception undo)
+                {
+                    log?.Invoke($"Could not restore {swapped[i].Destination}: {undo.Message}");
+                }
+            }
+
+            DeleteDirectory(staging);
+            throw;
         }
 
-        foreach (string file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
-        {
-            string target = file.Replace(source, destination);
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(file, target, overwrite);
-        }
-    }
+        DeleteDirectory(staging);
 
-    /// <summary>Creates a fresh backup of <paramref name="installDir"/> at <paramref name="backupDir"/>.</summary>
-    public static void CreateBackup(string installDir, string backupDir)
-    {
-        if (Directory.Exists(backupDir))
-        {
-            Directory.Delete(backupDir, recursive: true);
-        }
-
-        CopyDirectory(installDir, backupDir);
+        // The replaced files are no longer needed. Ones still in use (typically the browser's native
+        // host) cannot be deleted yet; the app removes them on a later start.
+        int removed = InstallSwap.CleanupAsides(installDir);
+        int pending = swapped.Count(s => s.Aside is not null) - removed;
+        log?.Invoke($"Installed {swapped.Count} file(s); {Math.Max(0, pending)} replaced file(s) still in use, removed later.");
+        return swapped.Count;
     }
 
     /// <summary>
-    /// Extracts a zip package over <paramref name="installDir"/>, refusing any entry that would
-    /// escape the install directory (zip-slip protection). Also handles the edge-case where an
-    /// entry would overwrite the currently-running process by renaming the old file aside first;
-    /// Windows refuses direct overwrite of a running exe.
+    /// Extracts <paramref name="package"/> into a fresh <paramref name="destination"/>, refusing any
+    /// entry that would land outside it (zip-slip protection).
     /// </summary>
-    public static void ExtractOver(string package, string installDir)
+    public static void ExtractTo(string package, string destination)
     {
-        string installFull = Path.GetFullPath(installDir);
-        string selfPath = ResolveCurrentProcessPath();
+        string root = Path.GetFullPath(destination).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        Directory.CreateDirectory(root);
 
         using ZipArchive archive = ZipFile.OpenRead(package);
         foreach (ZipArchiveEntry entry in archive.Entries)
         {
-            string destination = Path.GetFullPath(Path.Combine(installDir, entry.FullName));
-            if (!destination.StartsWith(installFull, StringComparison.OrdinalIgnoreCase))
+            string target = Path.GetFullPath(Path.Combine(root, entry.FullName));
+            if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
             {
                 throw new IOException($"Unsafe path in update package: {entry.FullName}");
             }
 
             if (string.IsNullOrEmpty(entry.Name))
             {
-                Directory.CreateDirectory(destination);
+                Directory.CreateDirectory(target);
                 continue;
             }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-
-            // If the target is our own running exe, Windows won't let us overwrite it in place.
-            // Windows DOES allow us to RENAME it though, so move the old one aside first. The
-            // primary fix for this is running the launcher from %TEMP% (see UpdateOrchestrator),
-            // but this makes the extractor robust even when that isn't the case.
-            if (selfPath.Length > 0 &&
-                string.Equals(destination, selfPath, StringComparison.OrdinalIgnoreCase))
-            {
-                string aside = destination + ".old";
-                try
-                {
-                    if (File.Exists(aside)) File.Delete(aside);
-                }
-                catch (IOException) { /* .old is locked; try a new suffix */ aside = destination + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".old"; }
-                File.Move(destination, aside);
-            }
-
-            entry.ExtractToFile(destination, overwrite: true);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            entry.ExtractToFile(target, overwrite: true);
         }
     }
 
-    private static string ResolveCurrentProcessPath()
+    /// <summary>Deletes a directory tree if it exists; failures are ignored (best-effort cleanup).</summary>
+    public static void DeleteDirectory(string directory)
     {
         try
         {
-            string? p = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
-            return string.IsNullOrEmpty(p) ? string.Empty : Path.GetFullPath(p);
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return string.Empty;
-        }
-    }
-
-    /// <summary>Restores a backup over the install directory.</summary>
-    public static void Rollback(string installDir, string backupDir)
-    {
-        if (Directory.Exists(backupDir))
-        {
-            CopyDirectory(backupDir, installDir, overwrite: true);
         }
     }
 }

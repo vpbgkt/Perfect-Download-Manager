@@ -40,7 +40,7 @@ public partial class UpdateAvailableDialog : Window
             return;
         }
 
-        if (_orchestrator.StartApply(staged))
+        if (_orchestrator.StartApply(staged, _viewModel.TargetVersion))
         {
             Close(true);
             (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();

@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -9,6 +9,12 @@
     <AssemblyName>pdm-update</AssemblyName>
     <RootNamespace>PDM.UpdateLauncher</RootNamespace>
   </PropertyGroup>
+
+  <!-- The file swap and the outcome hand-off are shared with the app (PDM.Updater) as linked source,
+       so this standalone launcher keeps no project references and both sides use one implementation. -->
+  <ItemGroup>
+    <Compile Include="..\PDM.Updater\InstallSwap.cs" Link="Shared\InstallSwap.cs" />
+  </ItemGroup>
 
   <!--
     Publish as a self-contained single-file exe so the orchestrator can copy just

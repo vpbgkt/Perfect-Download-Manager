@@ -19,6 +19,25 @@ PDM uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.5.4] - 2026-12-08
+
+### Fixed
+- Updates failed silently whenever the browser was open: the browser keeps `pdm-native-host.exe`
+  running, the updater could not overwrite it, rolled back and restarted the old version with no
+  message, so "Update now" seemed to do nothing until a retry happened to work
+  - The updater now extracts to a staging folder and swaps each file in by renaming the old one
+    aside, which Windows allows even for a running exe or loaded DLL. If any file cannot be swapped,
+    every swapped file is renamed back, so an install is never left half-updated (the old rollback
+    copied files back and could itself fail on the same locked file)
+  - The update package ships the native host as `pdm-native-host.exe.pdm-new`, so even the updater in
+    1.5.3 and earlier, which still runs for this one update, installs it; the app swaps the new host
+    in on its next start and removes leftovers once nothing uses them
+  - The outcome is reported in the app: "PDM updated", or why the update was not installed, instead
+    of a text file on the Desktop
+  - The `Perfect Download Manager.backup` folder (about 57 MB) left behind by failed updates is removed
+
+---
+
 ## [1.5.3] - 2026-12-08
 
 ### Added

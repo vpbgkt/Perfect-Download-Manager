@@ -15,6 +15,9 @@ public sealed partial class UpdateAvailableViewModel : ObservableObject
 {
     private readonly UpdateOrchestrator _orchestrator;
     private readonly UpdateManifest _manifest;
+
+    /// <summary>The version this dialog installs.</summary>
+    public string TargetVersion => _manifest.Version;
     private CancellationTokenSource? _downloadCts;
 
     public UpdateAvailableViewModel(UpdateOrchestrator orchestrator, UpdateManifest manifest)

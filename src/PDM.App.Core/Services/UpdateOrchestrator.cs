@@ -145,7 +145,9 @@ public sealed class UpdateOrchestrator
     /// started from the install dir it would fail to replace itself and the whole update would
     /// roll back. Running from temp releases the file lock and lets the swap succeed.
     /// </summary>
-    public bool StartApply(string stagedPackagePath)
+    /// <param name="stagedPackagePath">The verified update package.</param>
+    /// <param name="version">The version being installed, reported back after the restart.</param>
+    public bool StartApply(string stagedPackagePath, string? version = null)
     {
         string installDir = AppContext.BaseDirectory;
         string launcher = Path.Combine(installDir, "pdm-update.exe");
@@ -179,6 +181,10 @@ public sealed class UpdateOrchestrator
         psi.ArgumentList.Add("--install-dir"); psi.ArgumentList.Add(installDir.TrimEnd('\\'));
         psi.ArgumentList.Add("--exe"); psi.ArgumentList.Add("PDM.exe");
         psi.ArgumentList.Add("--wait-pid"); psi.ArgumentList.Add(pid.ToString());
+        if (!string.IsNullOrWhiteSpace(version))
+        {
+            psi.ArgumentList.Add("--version"); psi.ArgumentList.Add(version);
+        }
 
         try
         {
@@ -191,6 +197,76 @@ public sealed class UpdateOrchestrator
         {
             _logger.LogError(ex, "Failed to start the update launcher.");
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Finishes what an update left for the app to do, then returns what the update launcher reported.
+    /// Call once at startup, before the browser integration registers the native host:
+    /// <list type="bullet">
+    ///   <item>swaps in files the package shipped as <c>*.pdm-new</c>. The package carries the native
+    ///         host that way so even an older launcher, which cannot replace a file the browser has
+    ///         running, installs the update; the swap here works while it runs (see
+    ///         <see cref="InstallSwap"/>);</item>
+    ///   <item>deletes files earlier swaps moved aside, once nothing has them open;</item>
+    ///   <item>removes the <c>.backup</c> / <c>.staging</c> folders an interrupted or pre-1.5.4 update
+    ///         left next to the install folder.</item>
+    /// </list>
+    /// Never throws: a failure here must not stop PDM from starting.
+    /// </summary>
+    /// <returns>The last update's outcome, reported once, or null when there is none to report.</returns>
+    public static UpdateOutcome? FinishPendingInstall(ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+        string installDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
+
+        try
+        {
+            IReadOnlyList<string> promoted = InstallSwap.PromotePending(installDir,
+                (path, ex) => logger.LogWarning(ex, "Could not finish installing {File}; will retry on next start.", path));
+            foreach (string file in promoted)
+            {
+                logger.LogInformation("Installed updated {File}.", Path.GetFileName(file));
+            }
+
+            InstallSwap.CleanupAsides(installDir);
+            DeleteSiblingFolder(installDir + ".backup", logger);
+            DeleteSiblingFolder(installDir + ".staging", logger);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Finishing the pending update install failed.");
+        }
+
+        UpdateOutcome? outcome = UpdateOutcomeFile.Take(UpdateOutcomeFile.DefaultPath);
+        if (outcome is not null)
+        {
+            if (outcome.Succeeded)
+            {
+                logger.LogInformation("Update to {Version} was installed.", outcome.Version);
+            }
+            else
+            {
+                logger.LogWarning("Update to {Version} could not be installed: {Error}", outcome.Version, outcome.Error);
+            }
+        }
+
+        return outcome;
+    }
+
+    private static void DeleteSiblingFolder(string path, ILogger logger)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, recursive: true);
+                logger.LogInformation("Removed leftover update folder {Path}.", path);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogDebug(ex, "Could not remove {Path}.", path);
         }
     }
 

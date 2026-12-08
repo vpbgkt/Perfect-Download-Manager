@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
+using PDM.Updater;
 
 namespace PDM.UpdateLauncher;
 
@@ -8,16 +10,18 @@ namespace PDM.UpdateLauncher;
 /// executable, so the main app stages a verified update package (a .zip of the new files) and
 /// spawns this helper, which:
 ///   1. waits for the main process to exit,
-///   2. backs up the current install for rollback,
-///   3. extracts the staged package over the install directory,
-///   4. relaunches the app,
-///   5. restores the backup if anything above fails.
+///   2. extracts the package to a staging folder, then swaps each file into place by moving the old
+///      one aside (see <see cref="UpdateApplier"/>), which works even for files other processes
+///      still have loaded, such as the native host the browser keeps running,
+///   3. on failure, moves every replaced file back,
+///   4. records the outcome for the app (<see cref="UpdateOutcomeFile"/>) and relaunches it, so the
+///      app tells the user what happened instead of silently showing the old version.
 ///
 /// The staged package's integrity (size + SHA-256 + signed manifest) is verified by the app's
 /// UpdateService before this launcher ever runs, so this process only does the file swap.
 ///
 /// Usage:
-///   pdm-update --package "C:\...\staged.zip" --install-dir "C:\...\PDM" --exe "PDM.exe" --wait-pid 1234
+///   pdm-update --package "C:\...\staged.zip" --install-dir "C:\...\PDM" --exe "PDM.exe" --wait-pid 1234 [--version 1.5.4]
 /// </summary>
 internal static class Program
 {
@@ -68,39 +72,105 @@ internal static class Program
         Log($"exe={options.Exe}");
         Log($"waitPid={options.WaitPid?.ToString() ?? "(none)"}");
 
+        string? version = options.Version ?? VersionFromPackageName(options.Package);
+        Log($"version={version ?? "(unknown)"}");
+
         if (!File.Exists(options.Package))
         {
             Log($"Staged package not found at {options.Package}; aborting.");
-            WriteDesktopFailure(new FileNotFoundException("Staged update package missing", options.Package));
+            ReportOutcome(false, version, "The downloaded update was missing when PDM restarted to install it.");
+            RelaunchApp(options);
             return 3;
         }
 
         WaitForProcessExit(options.WaitPid);
+        LogOtherInstances(options);
 
-        string backupDir = options.InstallDir.TrimEnd('\\', '/') + ".backup";
+        // Launchers before 1.5.4 copied the whole install to "<install>.backup" and left it behind
+        // after a failed update (tens of MB). The swap below does not need it.
+        TryDelete(options.InstallDir.TrimEnd('\\', '/') + ".backup");
+
         try
         {
-            UpdateApplier.CreateBackup(options.InstallDir, backupDir);
-            Log($"Backup created at {backupDir}");
-            UpdateApplier.ExtractOver(options.Package, options.InstallDir);
-            Log("Staged files extracted.");
+            UpdateApplier.Apply(options.Package, options.InstallDir, Log);
         }
         catch (Exception ex)
         {
-            Log($"Update failed: {ex.Message}. Rolling back.");
-            try { UpdateApplier.Rollback(options.InstallDir, backupDir); Log("Rollback complete."); }
-            catch (Exception rex) { Log($"Rollback failed: {rex.Message}"); }
-            WriteDesktopFailure(ex);
+            Log($"Update failed: {ex.GetType().Name}: {ex.Message}. The previous version was kept.");
+            ReportOutcome(false, version, Describe(ex));
             RelaunchApp(options);
             return 1;
         }
 
-        // Success: clean up backup and staged package, then relaunch.
-        TryDelete(backupDir);
         TryDeleteFile(options.Package);
-        RelaunchApp(options);
+        ReportOutcome(true, version, null);
         Log("Update applied successfully.");
+        RelaunchApp(options);
         return 0;
+    }
+
+    /// <summary>Hands the outcome to the app being relaunched, which shows it to the user.</summary>
+    private static void ReportOutcome(bool succeeded, string? version, string? error)
+    {
+        try
+        {
+            UpdateOutcomeFile.Write(UpdateOutcomeFile.DefaultPath,
+                new UpdateOutcome(succeeded, version, error, DateTimeOffset.UtcNow));
+        }
+        catch (Exception ex)
+        {
+            Log($"Could not record the update outcome: {ex.Message}");
+        }
+    }
+
+    /// <summary>A plain-language reason for the user; the technical detail stays in update.log.</summary>
+    private static string Describe(Exception ex) => ex switch
+    {
+        UnauthorizedAccessException =>
+            "PDM is not allowed to change files in its install folder.",
+        IOException io when io.HResult is unchecked((int)0x80070020) or unchecked((int)0x80070021) =>
+            "A file PDM needed to replace is locked by another program.",
+        IOException io when io.HResult == unchecked((int)0x80070070) =>
+            "There is not enough free disk space.",
+        InvalidDataException =>
+            "The downloaded update was damaged.",
+        _ => ex.Message
+    };
+
+    /// <summary>The staged package is named like <c>pdm-Stable-1.5.4.zip</c>.</summary>
+    private static string? VersionFromPackageName(string package)
+    {
+        Match m = Regex.Match(Path.GetFileName(package), @"(\d+\.\d+\.\d+(?:\.\d+)?)");
+        return m.Success ? m.Groups[1].Value : null;
+    }
+
+    /// <summary>
+    /// Notes other PDM processes still running from the install folder (for example one the native host
+    /// started in the background for a browser capture while the app was closing). The swap still
+    /// succeeds because their files are moved aside, but they keep running the old version.
+    /// </summary>
+    private static void LogOtherInstances(Options options)
+    {
+        try
+        {
+            string exePath = Path.GetFullPath(Path.Combine(options.InstallDir, options.Exe));
+            foreach (Process p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(options.Exe)))
+            {
+                using (p)
+                {
+                    string? path = null;
+                    try { path = p.MainModule?.FileName; } catch (Exception) { }
+                    if (path is not null && string.Equals(Path.GetFullPath(path), exePath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        Log($"Another PDM instance (pid {p.Id}) is still running from the install folder.");
+                    }
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // Diagnostics only.
+        }
     }
 
     private static void WaitForProcessExit(int? pid)
@@ -213,7 +283,7 @@ internal static class Program
                 $"When: {DateTimeOffset.Now:F}{Environment.NewLine}" +
                 $"Error: {ex?.GetType().Name}: {ex?.Message}{Environment.NewLine}{Environment.NewLine}" +
                 $"Full log: {logHint}{Environment.NewLine}{Environment.NewLine}" +
-                "Please reinstall PDM from https://github.com/vpbgkt/Perfect-Download-Manager/releases " +
+                "Please reinstall PDM from https://perfectdownloadmanager.com/#download " +
                 "and attach the log above when reporting this.";
             File.WriteAllText(notice, body);
         }
@@ -229,10 +299,11 @@ internal static class Program
         public required string InstallDir { get; init; }
         public required string Exe { get; init; }
         public int? WaitPid { get; init; }
+        public string? Version { get; init; }
 
         public static Options? Parse(string[] args)
         {
-            string? package = null, installDir = null, exe = "PDM.exe";
+            string? package = null, installDir = null, exe = "PDM.exe", version = null;
             int? pid = null;
 
             for (int i = 0; i < args.Length - 1; i++)
@@ -243,6 +314,7 @@ internal static class Program
                     case "--install-dir": installDir = args[++i]; break;
                     case "--exe": exe = args[++i]; break;
                     case "--wait-pid" when int.TryParse(args[i + 1], out int p): pid = p; i++; break;
+                    case "--version": version = args[++i]; break;
                 }
             }
 
@@ -251,7 +323,7 @@ internal static class Program
                 return null;
             }
 
-            return new Options { Package = package, InstallDir = installDir, Exe = exe!, WaitPid = pid };
+            return new Options { Package = package, InstallDir = installDir, Exe = exe!, WaitPid = pid, Version = version };
         }
     }
 }

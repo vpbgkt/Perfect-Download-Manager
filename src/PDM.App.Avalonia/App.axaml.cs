@@ -48,6 +48,32 @@ public partial class App : Application
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
+    /// <summary>
+    /// Tells the user how the update they started went. A failed update used to restart the old
+    /// version with no word at all, so it looked as if clicking Update did nothing.
+    /// </summary>
+    private static void ReportUpdateOutcome(PDM.Updater.UpdateOutcome outcome, AvaloniaNotifier notifier)
+    {
+        string current = UpdateOrchestrator.CurrentVersion.ToString(3);
+        if (outcome.Succeeded)
+        {
+            // Only confirm when this is actually the version that was installed.
+            if (outcome.Version is null || outcome.Version.StartsWith(current, StringComparison.Ordinal))
+            {
+                notifier.ShowSuccess("PDM updated", $"You're now on version {current}.");
+            }
+
+            return;
+        }
+
+        string version = string.IsNullOrWhiteSpace(outcome.Version) ? "the new version" : $"version {outcome.Version}";
+        var dialog = new MessageDialog("Update not installed",
+            $"PDM couldn't install {version}. {outcome.Error}\n\n" +
+            $"You're still on version {current}, and it keeps working. Use \"Update now\" to try again. " +
+            "If it keeps failing, download the installer from perfectdownloadmanager.com.");
+        _ = new AttentionPin(dialog).ShowUnownedAsync();
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -84,6 +110,12 @@ public partial class App : Application
             Host = AppHost.CreateAsync(notifier, licenseStore, new SevenZipArchiveExtractor(), secretStore)
                 .GetAwaiter().GetResult();
 
+            // Finish what an update left for the app to do (swap in the new native host, remove the
+            // files the update moved aside) BEFORE the browser integration registers the native host
+            // below, and collect the update's outcome to show once the window exists.
+            PDM.Updater.UpdateOutcome? updateOutcome =
+                UpdateOrchestrator.FinishPendingInstall(Host.LoggerFactory.CreateLogger("PDM.Updates"));
+
             // Apply the saved appearance preferences at startup (theme variant + accent colour).
             ThemeApplier.ApplyAccent(Host.Settings.AccentColor);
             ThemeApplier.Apply(Host.Settings.Theme);
@@ -115,6 +147,11 @@ public partial class App : Application
             // "Show existing" on a captured duplicate opens that download's popup, not the dashboard.
             _capture = new BrowserCaptureService(Host, notifier, revealDownload: mainViewModel.RevealExisting);
             _capture.Start();
+
+            if (updateOutcome is not null)
+            {
+                Dispatcher.UIThread.Post(() => ReportUpdateOutcome(updateOutcome, notifier));
+            }
 
             _trayIcon = BuildTrayIcon(desktop);
             _singleInstance.ListenForActivation(() => Dispatcher.UIThread.Post(ShowMainWindow));

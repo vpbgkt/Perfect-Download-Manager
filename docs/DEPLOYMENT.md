@@ -134,6 +134,21 @@ sidebar shows **"Update now"**; the update window shows the release notes. The a
 downloads the zip, checks its SHA-256 against the manifest, closes, and `pdm-update.exe`
 replaces the program files and restarts PDM.
 
+How the files are replaced (since 1.5.4), because files can be in use while PDM is closed. The
+browser keeps `pdm-native-host.exe` running whenever it is open, and Windows will not overwrite a
+running exe or loaded DLL, though it will rename one:
+
+- `pdm-update.exe` extracts the zip to `<install>.staging`, then swaps each file in by renaming the
+  old one aside (`name.pdm-old-xxxxxxxx`) and moving the new one into place. If any file cannot be
+  swapped, every swapped file is renamed back, so the install is never left half-updated.
+- The zip carries the native host as `pdm-native-host.exe.pdm-new` (`release.ps1` renames it), so
+  that even a pre-1.5.4 `pdm-update.exe`, which overwrote files and failed on the running host,
+  installs the update. On its next start the app swaps the host into place and deletes leftover
+  `*.pdm-old-*` files once nothing has them open (`UpdateOrchestrator.FinishPendingInstall`).
+- The launcher writes the outcome to `%LOCALAPPDATA%\PerfectDownloadManager\updates\last-update.json`;
+  the relaunched app shows "PDM updated" or explains why the update was not installed. Details go
+  to `%LOCALAPPDATA%\PerfectDownloadManager\logs\update.log`.
+
 - Users on 1.3.2 or later get 1.4.x this way (tested for 1.3.2 → 1.4.0).
 - The app refuses a manifest older than one it has already seen (anti-rollback), so you can
   never push users *back* to an old version; see [§7 Rollback](#7-rollback).
