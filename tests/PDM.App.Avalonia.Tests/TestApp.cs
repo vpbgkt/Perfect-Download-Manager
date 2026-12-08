@@ -17,6 +17,11 @@ public sealed class TestApp : Application
 /// <summary>Builds the headless Avalonia app used by <c>[AvaloniaFact]</c>/<c>[AvaloniaTheory]</c>.</summary>
 public static class TestAppBuilder
 {
+    // Skia with real fonts (Inter, as the app uses), not the headless stub renderer: layout tests such as
+    // SidebarPlanCardTests need real text measurement to tell whether text fits.
     public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<TestApp>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+        AppBuilder.Configure<TestApp>()
+            .UseSkia()
+            .WithInterFont()
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 }

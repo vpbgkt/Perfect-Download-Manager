@@ -19,6 +19,34 @@ PDM uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.5.3] - 2026-12-08
+
+### Added
+- Downloads that need your sign-in. With the browser extension's new optional *Use my browser
+  sign-in for downloads* setting (extension 1.4.0), a captured download carries the browser's
+  cookies for the link and its user-agent, as IDM's integration does, and PDM uses them to fetch
+  files only a signed-in user can get: private Google Drive / OneDrive / Dropbox files, members
+  areas, company and self-hosted file portals. No cloud-provider APIs are involved
+  - Each download that needs a sign-in gets its own HTTP client with its own cookie jar; WinHTTP
+    sends each cookie only to the host and path it belongs to, re-checked on every redirect, so a
+    site's sign-in never follows a redirect to a CDN or storage host
+  - The probe tries the cookies with PDM's user-agent, then with the browser's, then without any
+    sign-in, so every file that downloaded before still downloads the same way
+  - The sign-in is kept DPAPI-encrypted (current Windows user) while a download is unfinished, so it
+    resumes after a restart, and is deleted when the download completes, is cancelled or removed.
+    Cookie values are never logged
+  - Cookies the server refreshes during a transfer are kept for the next resume, and **Refresh from
+    browser** replaces an expired sign-in with the browser's current one
+  - Failures name the cause: "Your browser sign-in for this site has probably expired", with the fix
+- Native messaging host protocol 3: passes the browser's cookies and user-agent through to the app
+
+### Fixed
+- The sidebar's Premium card no longer cuts off a long licence name or the thank-you line: the
+  text wraps inside the card instead of running past its edge (also applied to the Community and
+  Trial cards)
+
+---
+
 ## [1.5.0] - 2026-11-19
 
 ### Added

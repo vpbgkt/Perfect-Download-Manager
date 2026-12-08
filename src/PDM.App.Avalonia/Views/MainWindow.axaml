@@ -73,27 +73,30 @@
                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                         Click="OnOpenLicense" ToolTip.Tip="Premium supporter — thank you! Click for license details"
                         IsVisible="{Binding LicenseBanner.IsPremiumPlan}">
+                    <!-- A Grid, not a horizontal StackPanel: a StackPanel gives its children unlimited
+                         width, so long text (an owner name, the thank-you line) ran past the card's
+                         edge instead of wrapping. The star column is bounded by the sidebar width. -->
                     <Border CornerRadius="10" Padding="10,8" Background="{DynamicResource AppAccentSubtleBrush}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                             <TextBlock Classes="glyph" Text="&#xE735;" FontSize="14" VerticalAlignment="Center"
                                        Foreground="{DynamicResource AppAccentBrush}" />
-                            <StackPanel VerticalAlignment="Center"
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center"
                                         IsVisible="{Binding !IsChecked, ElementName=SidebarToggle}">
                                 <TextBlock Text="{Binding LicenseBanner.PlanName}" FontWeight="SemiBold" FontSize="12.5"
-                                           Foreground="{DynamicResource AppTextPrimaryBrush}" />
+                                           Foreground="{DynamicResource AppTextPrimaryBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding LicenseBanner.PlanCaption}" Classes="caption"
-                                           Margin="0,-1,0,0" TextTrimming="CharacterEllipsis" />
+                                           Margin="0,-1,0,0" TextWrapping="Wrap"
+                                           ToolTip.Tip="{Binding LicenseBanner.PlanCaption}" />
                                 <!-- Supporter flair: a heart and a thank-you line, Premium only. -->
-                                <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,3,0,0">
-                                    <TextBlock Classes="glyph" Text="&#xEB52;" FontSize="10" VerticalAlignment="Center"
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" Margin="0,3,0,0">
+                                    <TextBlock Classes="glyph" Text="&#xEB52;" FontSize="10" VerticalAlignment="Top"
+                                               Margin="0,2,0,0" Foreground="{DynamicResource AppAccentBrush}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding LicenseBanner.SupporterThanksText}"
+                                               Classes="caption" FontStyle="Italic" TextWrapping="Wrap"
                                                Foreground="{DynamicResource AppAccentBrush}" />
-                                    <TextBlock Text="{Binding LicenseBanner.SupporterThanksText}" Classes="caption"
-                                               FontStyle="Italic" VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis"
-                                               Foreground="{DynamicResource AppAccentBrush}" />
-                                </StackPanel>
+                                </Grid>
                             </StackPanel>
-                        </StackPanel>
+                        </Grid>
                     </Border>
                 </Button>
                 <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="4,0,4,10" Padding="0"
@@ -102,17 +105,17 @@
                         ToolTip.Tip="Join the PDM channel on WhatsApp for news, releases and tips"
                         IsVisible="{Binding LicenseBanner.IsCommunityPlan}">
                     <Border CornerRadius="10" Padding="10,8" Background="{DynamicResource AppAccentSubtleBrush}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                             <TextBlock Classes="glyph" Text="&#xE716;" FontSize="14" VerticalAlignment="Center"
                                        Foreground="{DynamicResource AppAccentBrush}" />
-                            <StackPanel VerticalAlignment="Center"
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center"
                                         IsVisible="{Binding !IsChecked, ElementName=SidebarToggle}">
                                 <TextBlock Text="{Binding LicenseBanner.PlanName}" FontWeight="SemiBold" FontSize="12.5"
-                                           Foreground="{DynamicResource AppTextPrimaryBrush}" />
+                                           Foreground="{DynamicResource AppTextPrimaryBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding LicenseBanner.PlanCaption}" Classes="caption"
-                                           Margin="0,-1,0,0" />
+                                           Margin="0,-1,0,0" TextWrapping="Wrap" />
                             </StackPanel>
-                        </StackPanel>
+                        </Grid>
                     </Border>
                 </Button>
                 <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="4,0,4,10" Padding="0"
@@ -120,17 +123,17 @@
                         Click="OnOpenLicense" ToolTip.Tip="License details"
                         IsVisible="{Binding LicenseBanner.IsTrialEditionPlan}">
                     <Border CornerRadius="10" Padding="10,8" Background="{DynamicResource StatusWarningSubtleBrush}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                             <TextBlock Classes="glyph" Text="&#xE7BA;" FontSize="14" VerticalAlignment="Center"
                                        Foreground="{DynamicResource StatusWarningBrush}" />
-                            <StackPanel VerticalAlignment="Center"
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center"
                                         IsVisible="{Binding !IsChecked, ElementName=SidebarToggle}">
                                 <TextBlock Text="{Binding LicenseBanner.PlanName}" FontWeight="SemiBold" FontSize="12.5"
-                                           Foreground="{DynamicResource AppTextPrimaryBrush}" />
+                                           Foreground="{DynamicResource AppTextPrimaryBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding LicenseBanner.PlanCaption}" Classes="caption"
-                                           Margin="0,-1,0,0" />
+                                           Margin="0,-1,0,0" TextWrapping="Wrap" />
                             </StackPanel>
-                        </StackPanel>
+                        </Grid>
                     </Border>
                 </Button>
 
