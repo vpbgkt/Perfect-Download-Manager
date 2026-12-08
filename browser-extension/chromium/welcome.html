@@ -40,6 +40,16 @@
         <button id="close-ready" class="btn btn--primary">Start downloading</button>
         <button id="options-ready" class="btn btn--ghost">Open settings</button>
       </div>
+      <div class="callout callout--info" id="signin-card">
+        <strong>Optional: downloads that need sign-in</strong>
+        Let PDM also download files that only a signed-in user can get, such as private Google Drive,
+        OneDrive or Dropbox files and members areas. With each such download the extension gives PDM the
+        cookies your browser holds for that link. They go only to the PDM app on this PC.
+        <div class="row signin-row">
+          <button id="signin-allow" class="btn btn--ghost">Allow downloads that need sign-in</button>
+        </div>
+        <p id="signin-note" class="note hidden"></p>
+      </div>
     </section>
 
     <section id="panel-missing" class="panel hidden">
@@ -111,6 +121,7 @@
   </main>
 
   <script src="theme.js"></script>
+  <script src="session-access.js"></script>
   <script src="welcome.js"></script>
 </body>
 

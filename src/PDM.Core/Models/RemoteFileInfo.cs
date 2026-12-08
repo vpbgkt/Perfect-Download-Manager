@@ -40,6 +40,27 @@ public sealed class RemoteFileInfo
     public string? DigestValue { get; init; }
 
     /// <summary>
+    /// Whether the probe needed the browser's session (cookies, and possibly its User-Agent) to reach
+    /// the file. <see cref="BrowserSessionUse.None"/> when no session was offered or none was needed.
+    /// </summary>
+    public BrowserSessionUse SessionUse { get; init; }
+
+    /// <summary>Returns a copy of this info with <see cref="SessionUse"/> set.</summary>
+    public RemoteFileInfo WithSessionUse(BrowserSessionUse use) => new()
+    {
+        EffectiveUrl = EffectiveUrl,
+        TotalBytes = TotalBytes,
+        SupportsRanges = SupportsRanges,
+        SuggestedFileName = SuggestedFileName,
+        ContentType = ContentType,
+        ETag = ETag,
+        LastModified = LastModified,
+        DigestAlgorithm = DigestAlgorithm,
+        DigestValue = DigestValue,
+        SessionUse = use
+    };
+
+    /// <summary>
     /// True when we know the total size and the server supports ranges, meaning a
     /// multi-connection segmented download is possible.
     /// </summary>

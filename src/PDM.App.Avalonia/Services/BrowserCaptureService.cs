@@ -24,6 +24,11 @@ namespace PDM.App.Avalonia.Services;
 /// dialog brought the whole dashboard up with it, or could not open at all when the dashboard was
 /// minimized or not shown.
 /// </para>
+/// <para>
+/// A capture may carry the browser's sign-in for the link (its cookies and User-Agent; see
+/// <see cref="BrowserSession"/>). The same session object travels from the pre-accept probe through
+/// the prompt to the add, so cookies the server set during the probe are kept.
+/// </para>
 /// </summary>
 public sealed class BrowserCaptureService : IAsyncDisposable
 {
@@ -41,9 +46,10 @@ public sealed class BrowserCaptureService : IAsyncDisposable
     private AttentionPin? _openPrompt;
 
     // Inspection done by ReturnToBrowserAsync before the browser is answered, handed to HandleAsync
-    // (keyed by request URL) so an accepted download is still probed only once.
-    private readonly ConcurrentDictionary<string, (DuplicateInfo? Duplicate, RemoteFileInfo? Info)> _inspected =
-        new(StringComparer.Ordinal);
+    // (keyed by request URL) so an accepted download is still probed only once. The session the probe
+    // used goes with it, since the probe may have added cookies the server set.
+    private readonly ConcurrentDictionary<string, (DuplicateInfo? Duplicate, RemoteFileInfo? Info, BrowserSession? Session)>
+        _inspected = new(StringComparer.Ordinal);
 
     /// <param name="host">The composition root.</param>
     /// <param name="notifier">In-app toasts for low-stakes confirmations.</param>
@@ -77,6 +83,8 @@ public sealed class BrowserCaptureService : IAsyncDisposable
     /// browser got a file: typically a document behind a login, a session cookie or a JavaScript
     /// check (PubMed Central's "Preparing to download ..." page), which only the browser can pass.
     /// The browser then downloads it itself instead of PDM failing with "this is a web page".
+    /// When the capture carries the browser's sign-in, the probe uses it first, so a file that only a
+    /// signed-in user can fetch is taken over rather than sent back.
     /// </summary>
     private async Task<bool> ReturnToBrowserAsync(DownloadRequest request, CancellationToken cancellationToken)
     {
@@ -86,15 +94,17 @@ public sealed class BrowserCaptureService : IAsyncDisposable
             return false;
         }
 
-        var inspected = await _host.DownloadManager
-            .InspectForDuplicateAsync(uri, request.Referrer, request.FileName, cancellationToken).ConfigureAwait(false);
+        BrowserSession? session = request.ToBrowserSession();
+        var (duplicate, info) = await _host.DownloadManager
+            .InspectForDuplicateAsync(uri, request.Referrer, request.FileName, session, cancellationToken)
+            .ConfigureAwait(false);
 
-        if (inspected.Info is { IsLikelyWebPage: true })
+        if (info is { IsLikelyWebPage: true })
         {
             return true;
         }
 
-        _inspected[request.Url] = inspected;
+        _inspected[request.Url] = (duplicate, info, session);
         return false;
     }
 
@@ -110,6 +120,8 @@ public sealed class BrowserCaptureService : IAsyncDisposable
             return;
         }
 
+        BrowserSession? session = preInspected ? inspected.Session : request.ToBrowserSession();
+
         // The extension just handed us a real download, so it is installed and talking to PDM.
         // Record that once (even if the user later declines this one) to retire the "add the
         // browser extension" reminder for good.
@@ -117,7 +129,7 @@ public sealed class BrowserCaptureService : IAsyncDisposable
 
         // Correlate with an armed "refresh from browser" first; a confident match re-links the
         // existing download instead of creating a duplicate.
-        if (await TryHandleRefreshCaptureAsync(uri, request.Referrer).ConfigureAwait(false))
+        if (await TryHandleRefreshCaptureAsync(uri, request.Referrer, session).ConfigureAwait(false))
         {
             return;
         }
@@ -125,20 +137,20 @@ public sealed class BrowserCaptureService : IAsyncDisposable
         // Resolve identity once (probing when needed) so a dynamic link is still recognised, and the
         // probe is reused for the add so a new download never probes twice.
         var (duplicate, probed) = preInspected
-            ? inspected
+            ? (inspected.Duplicate, inspected.Info)
             : await _host.DownloadManager
-                .InspectForDuplicateAsync(uri, request.Referrer, request.FileName).ConfigureAwait(false);
+                .InspectForDuplicateAsync(uri, request.Referrer, request.FileName, session).ConfigureAwait(false);
 
         if (duplicate is not null)
         {
-            await ShowDuplicatePromptAsync(duplicate, uri, request.Referrer, probed).ConfigureAwait(false);
+            await ShowDuplicatePromptAsync(duplicate, uri, request.Referrer, probed, session).ConfigureAwait(false);
             return;
         }
 
         if (_host.Settings.ConfirmBrowserDownloads)
         {
             await ShowNewDownloadPromptAsync(uri, request.FileName, request.Directory, request.Referrer,
-                probed, onRejected: () => _listener?.ForgetRecent(request.Url)).ConfigureAwait(false);
+                probed, session, onRejected: () => _listener?.ForgetRecent(request.Url)).ConfigureAwait(false);
         }
         else
         {
@@ -146,7 +158,8 @@ public sealed class BrowserCaptureService : IAsyncDisposable
             {
                 await _host.DownloadManager.AddAsync(
                     uri, request.Directory, request.FileName,
-                    referrer: request.Referrer, startImmediately: true, probedInfo: probed).ConfigureAwait(false);
+                    referrer: request.Referrer, startImmediately: true, probedInfo: probed,
+                    session: session).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -156,7 +169,7 @@ public sealed class BrowserCaptureService : IAsyncDisposable
         }
     }
 
-    private async Task<bool> TryHandleRefreshCaptureAsync(Uri uri, string? referrer)
+    private async Task<bool> TryHandleRefreshCaptureAsync(Uri uri, string? referrer, BrowserSession? session)
     {
         RefreshCoordinator.ArmedRefresh? armed = _host.RefreshCoordinator.Current;
         if (armed is null)
@@ -168,7 +181,7 @@ public sealed class BrowserCaptureService : IAsyncDisposable
         try
         {
             result = await _host.DownloadManager
-                .TryRefreshFromCaptureAsync(armed.DownloadId, uri, referrer).ConfigureAwait(false);
+                .TryRefreshFromCaptureAsync(armed.DownloadId, uri, referrer, session).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -185,7 +198,8 @@ public sealed class BrowserCaptureService : IAsyncDisposable
 
             case RefreshMatch.RestartRequired:
                 _host.RefreshCoordinator.Disarm(armed.DownloadId);
-                await PromptRefreshRestartAsync(armed, uri, referrer, result.Change?.Message).ConfigureAwait(false);
+                await PromptRefreshRestartAsync(armed, uri, referrer, result.Change?.Message, session)
+                    .ConfigureAwait(false);
                 return true;
 
             case RefreshMatch.NoDownload:
@@ -199,17 +213,17 @@ public sealed class BrowserCaptureService : IAsyncDisposable
     }
 
     private async Task ShowDuplicatePromptAsync(
-        DuplicateInfo duplicate, Uri uri, string? referrer, RemoteFileInfo? probedInfo)
+        DuplicateInfo duplicate, Uri uri, string? referrer, RemoteFileInfo? probedInfo, BrowserSession? session)
     {
         // "Show existing" opens that download's popup rather than the dashboard. The shared handler
         // may call reveal from a pool thread, so it is marshalled back to the UI thread.
         await ShowOnUiAsync(() => DuplicatePrompt.HandleAsync(
             new AvaloniaDuplicatePromptView(owner: null), _host.DownloadManager, duplicate, uri, referrer,
-            probedInfo, reveal: id => Dispatcher.UIThread.Post(() => _revealDownload(id)))).ConfigureAwait(false);
+            probedInfo, reveal: id => Dispatcher.UIThread.Post(() => _revealDownload(id)), session)).ConfigureAwait(false);
     }
 
     private async Task PromptRefreshRestartAsync(
-        RefreshCoordinator.ArmedRefresh armed, Uri uri, string? referrer, string? reason)
+        RefreshCoordinator.ArmedRefresh armed, Uri uri, string? referrer, string? reason, BrowserSession? session)
     {
         bool restart = await ShowOnUiAsync(() =>
         {
@@ -226,7 +240,7 @@ public sealed class BrowserCaptureService : IAsyncDisposable
 
         try
         {
-            await _host.DownloadManager.ChangeUrlAsync(armed.DownloadId, uri, referrer, ReplaceUrlMode.Restart)
+            await _host.DownloadManager.ChangeUrlAsync(armed.DownloadId, uri, referrer, ReplaceUrlMode.Restart, session)
                 .ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -237,7 +251,7 @@ public sealed class BrowserCaptureService : IAsyncDisposable
 
     private async Task ShowNewDownloadPromptAsync(
         Uri uri, string? suggestedFileName, string? directory, string? referrer,
-        RemoteFileInfo? probedInfo, Action? onRejected)
+        RemoteFileInfo? probedInfo, BrowserSession? session, Action? onRejected)
     {
         // Cheap CAS: only one prompt visible at a time; excess requests in a burst are dropped.
         if (Interlocked.CompareExchange(ref _promptShowing, 1, 0) != 0)
@@ -268,7 +282,8 @@ public sealed class BrowserCaptureService : IAsyncDisposable
                     try
                     {
                         await _host.DownloadManager.AddAsync(uri, directory, suggestedFileName,
-                            referrer: referrer, startImmediately: true, probedInfo: probedInfo).ConfigureAwait(false);
+                            referrer: referrer, startImmediately: true, probedInfo: probedInfo,
+                            session: session).ConfigureAwait(false);
                     }
                     catch (Exception ex)
                     {
@@ -281,7 +296,8 @@ public sealed class BrowserCaptureService : IAsyncDisposable
                     try
                     {
                         await _host.DownloadManager.AddAsync(uri, directory, suggestedFileName,
-                            saveForLater: true, referrer: referrer, probedInfo: probedInfo).ConfigureAwait(false);
+                            saveForLater: true, referrer: referrer, probedInfo: probedInfo,
+                            session: session).ConfigureAwait(false);
                         _notifier.ShowInfo("Saved for later",
                             $"{fileName} is in your queue, paused. Right-click Resume when you're ready.");
                     }

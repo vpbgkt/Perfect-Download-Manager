@@ -1032,33 +1032,9 @@ public sealed class DownloadWorker
             request.Headers.Referrer = referrerUri;
         }
 
-        // ──────────────────────────────────────────────────────────────────────────────────────
-        // TODO: Forward session cookies / auth headers here when implementing login-gated downloads.
-        //
-        // Once DownloadState carries a persisted Headers dictionary (captured from the browser via
-        // DownloadRequest.Headers), attach them to every outgoing request like we do with Referrer:
-        //
-        //   if (_state.Headers is { Count: > 0 } headers)
-        //   {
-        //       foreach (var (name, value) in headers)
-        //       {
-        //           // Only forward safe, download-relevant headers (Cookie, Authorization).
-        //           // Skip headers the HttpClient sets itself (Range, User-Agent, Accept, etc.).
-        //           if (IsForwardableHeader(name))
-        //           {
-        //               request.Headers.TryAddWithoutValidation(name, value);
-        //           }
-        //       }
-        //   }
-        //
-        // This is the fix for large Google Drive files (and any login-gated download) that currently
-        // fail with "The server returned a web page instead of the file". The browser succeeds
-        // because it sends its session Cookie; without it, Google returns an HTML interstitial.
-        //
-        // Blocked on: browser extension needing the "cookies" or "webRequest" permission, which adds
-        // friction for users who distrust broad permissions. Planned as an opt-in advanced feature.
-        // See DownloadRequest.cs class-level remarks for the full design notes.
-        // ──────────────────────────────────────────────────────────────────────────────────────
+        // A download that needs the browser's sign-in runs on a client whose handler carries the
+        // session's cookie jar (see DownloadEngine.RunAsync), so cookies are attached per host by the
+        // handler, including on redirects, and nothing session-related is set on the request here.
 
         // A single-segment plan has exactly one writer, so it can safely resume via a range request
         // even if multi-connection range support was previously ruled out (the response's start
@@ -1107,7 +1083,7 @@ public sealed class DownloadWorker
             .ConfigureAwait(false);
         RecordRequestLatency(Stopwatch.GetElapsedTime(sentAt));
 
-        EnsureAcceptableStatus(response);
+        EnsureAcceptableStatus(response, _state.UsesBrowserSession);
 
         // The download was already confirmed to be a real file at prepare time, so an HTML response
         // here means the link is no longer serving the file: it has expired, hit a quota, or now
@@ -1117,10 +1093,13 @@ public sealed class DownloadWorker
         // misleading "Unstable connection" after several retries.
         if (!_state.AllowWebPage && IsWebPageResponse(response))
         {
-            throw new DownloadException(
-                "The server returned a web page instead of the file. The download link has likely " +
-                "expired or needs to be opened in your browser first (common for large Google Drive " +
-                "files). Re-capture the download with the browser extension or paste a fresh link.");
+            throw new DownloadException(_state.UsesBrowserSession
+                ? "The site returned a sign-in or web page instead of the file. Your browser sign-in for " +
+                  "this site has probably expired. Open the download page in your browser (sign in again " +
+                  "if asked), then right-click the download and choose Refresh from browser."
+                : "The server returned a web page instead of the file. The download link has likely " +
+                  "expired or needs to be opened in your browser first (common for large Google Drive " +
+                  "files). Re-capture the download with the browser extension or paste a fresh link.");
         }
 
         // Reconcile the response with what we requested. For a single-segment download a full 200 (or
@@ -1869,7 +1848,7 @@ public sealed class DownloadWorker
         return TimeSpan.FromMilliseconds(capped + jitter);
     }
 
-    private static void EnsureAcceptableStatus(HttpResponseMessage response)
+    private static void EnsureAcceptableStatus(HttpResponseMessage response, bool usesBrowserSession)
     {
         if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.PartialContent)
         {
@@ -1883,6 +1862,14 @@ public sealed class DownloadWorker
         if (transient)
         {
             throw new HttpRequestException(message, null, response.StatusCode);
+        }
+
+        // A sign-in download refused as unauthorised almost always means the saved browser session ran
+        // out. Say so, and how to fix it, instead of leaving the user with a bare status code.
+        if (usesBrowserSession && code is 401 or 403)
+        {
+            message += " Your browser sign-in for this site has probably expired. Open the download page " +
+                       "in your browser, then right-click the download and choose Refresh from browser.";
         }
 
         throw new DownloadException(message);

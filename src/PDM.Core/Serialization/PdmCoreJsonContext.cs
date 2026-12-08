@@ -20,6 +20,7 @@ namespace PDM.Core.Serialization;
 [JsonSerializable(typeof(AppSettings))]
 [JsonSerializable(typeof(List<DownloadSegment>))]
 [JsonSerializable(typeof(DownloadRequest))]
+[JsonSerializable(typeof(BrowserSession))]
 public sealed partial class PdmCoreJsonContext : JsonSerializerContext
 {
 }

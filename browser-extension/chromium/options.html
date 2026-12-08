@@ -55,6 +55,24 @@
       </label>
     </section>
 
+    <section class="group" id="signin">
+      <h2>Downloads that need sign-in</h2>
+
+      <label class="opt">
+        <span>
+          <span class="opt-title">Use my browser sign-in for downloads</span>
+          <span class="opt-desc">Lets PDM download files that only a signed-in user can get: private
+            Google Drive, OneDrive and Dropbox files, members areas, company and self-hosted file portals.
+            With each download the extension gives PDM the cookies your browser holds for that link.
+            They go only to the PDM app on this PC, are kept encrypted for your Windows account
+            until the download finishes, and are never sent anywhere else. Private windows are never
+            included. Chrome will ask you to allow access to the sites you visit.</span>
+          <span class="opt-desc" id="sessionAccessState"></span>
+        </span>
+        <input type="checkbox" id="sessionAccess" />
+      </label>
+    </section>
+
     <section class="group">
       <h2>When PDM isn't available</h2>
 
@@ -114,6 +132,7 @@
   </main>
 
   <script src="theme.js"></script>
+  <script src="session-access.js"></script>
   <script src="options.js"></script>
 </body>
 

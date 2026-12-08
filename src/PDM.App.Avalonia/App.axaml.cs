@@ -79,7 +79,9 @@ public partial class App : Application
             // The composition root does only local work on startup (no network) and uses
             // ConfigureAwait(false) throughout, so blocking here does not deadlock the UI thread.
             var licenseStore = new DpapiLicenseStore(AppPaths.LicenseFile);
-            Host = AppHost.CreateAsync(notifier, licenseStore, new SevenZipArchiveExtractor())
+            // DPAPI-encrypted, current-user store for the browser sign-in of downloads that need one.
+            var secretStore = new WindowsSecretStore(Path.Combine(AppPaths.Root, "secrets"));
+            Host = AppHost.CreateAsync(notifier, licenseStore, new SevenZipArchiveExtractor(), secretStore)
                 .GetAwaiter().GetResult();
 
             // Apply the saved appearance preferences at startup (theme variant + accent colour).

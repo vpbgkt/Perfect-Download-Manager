@@ -87,3 +87,34 @@ themeSeg.addEventListener("click", (e) => {
   window.PDMTheme.set(value).then(flashSaved);
   markTheme(value);
 });
+
+// "Use my browser sign-in for downloads". Backed by Chrome's optional permissions (session-access.js),
+// so the checkbox always shows what the browser actually allows.
+const sessionBox = document.getElementById("sessionAccess");
+const sessionStateEl = document.getElementById("sessionAccessState");
+
+async function renderSessionAccess() {
+  const on = await window.PDMSessionAccess.query();
+  sessionBox.checked = on;
+  sessionStateEl.textContent = on
+    ? "On: downloads that need your sign-in go to PDM."
+    : "Off: downloads that need your sign-in are left to your browser.";
+}
+
+sessionBox.addEventListener("change", async () => {
+  const wanted = sessionBox.checked;
+  const ok = wanted ? await window.PDMSessionAccess.request() : await window.PDMSessionAccess.revoke();
+  await renderSessionAccess();
+  if (ok) flashSaved();
+});
+
+window.PDMSessionAccess.onChange(() => { renderSessionAccess(); });
+renderSessionAccess();
+
+// Arriving from the "click to let PDM use your sign-in" notification or the popup: bring the option
+// into view and mark it, so the user lands on exactly what they were asked about.
+if (location.hash === "#signin") {
+  const section = document.getElementById("signin");
+  section.classList.add("group--focus");
+  section.scrollIntoView({ block: "center" });
+}

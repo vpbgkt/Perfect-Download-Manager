@@ -26,6 +26,8 @@ $out = Join-Path $distDir "pdm-extension-$Version.zip"
 # Sanity checks that catch the two most common Chrome Web Store rejections:
 # missing icons, and manifest.json not at archive root.
 foreach ($required in @("manifest.json", "background.js", "theme.js",
+                        # Used by the settings, popup and setup pages for the sign-in option.
+                        "session-access.js",
                         "popup.html", "popup.css", "popup.js",
                         "options.html", "options.css", "options.js",
                         # The setup page is the whole onboarding path for users who install the

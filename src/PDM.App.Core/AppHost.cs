@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.Extensions.Logging;
 using PDM.App.Services;
+using PDM.Core.Abstractions;
 using PDM.Core.Downloading;
 using PDM.Core.Models;
 using PDM.Core.Net;
@@ -167,10 +168,19 @@ public sealed class AppHost : IAppHost, IAsyncDisposable
     /// and <paramref name="licenseStore"/> (e.g. the Windows DPAPI-backed store). Everything else is
     /// platform-neutral and built here, so every UI head shares one composition root.
     /// </summary>
+    /// <param name="notifications">The head's notifier.</param>
+    /// <param name="licenseStore">The head's license store.</param>
+    /// <param name="archiveExtractor">Optional archive extractor.</param>
+    /// <param name="secretStore">
+    /// Encrypted per-user storage for the browser sign-in of downloads that need one, so they can resume
+    /// after a restart. Null keeps those sessions in memory only.
+    /// </param>
+    /// <param name="cancellationToken">Cancels startup.</param>
     public static async Task<AppHost> CreateAsync(
         INotifier notifications,
         ILicenseStore licenseStore,
         IArchiveExtractor? archiveExtractor = null,
+        ISecretStore? secretStore = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(notifications);
@@ -191,13 +201,16 @@ public sealed class AppHost : IAppHost, IAsyncDisposable
 
         var inspector = new RemoteFileInspector(httpProvider);
         var stateStore = new JsonSidecarStateStore(AppPaths.StateDirectory);
-        var engine = new DownloadEngine(inspector, stateStore, httpProvider.Client);
+        var engine = new DownloadEngine(inspector, stateStore, httpProvider.Client, sessions: httpProvider);
+        IBrowserSessionStore sessionStore = secretStore is null
+            ? new InMemoryBrowserSessionStore()
+            : new Services.SecretBrowserSessionStore(secretStore);
 
         var repo = new SqliteDownloadRepository(AppPaths.DatabaseFile);
         await repo.InitializeAsync(cancellationToken).ConfigureAwait(false);
 
         var manager = new DownloadManager(engine, repo, settings, notifications,
-            logger: loggerFactory.CreateLogger<DownloadManager>());
+            logger: loggerFactory.CreateLogger<DownloadManager>(), sessionStore: sessionStore);
         await manager.InitializeAsync(cancellationToken).ConfigureAwait(false);
 
         // Wire the real AWS-backed transport + signed-token verifier when the build was

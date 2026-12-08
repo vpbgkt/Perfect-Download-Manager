@@ -9,4 +9,8 @@
     <RootNamespace>PDM.TestSupport</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PDM.Core\PDM.Core.csproj" />
+  </ItemGroup>
+
 </Project>

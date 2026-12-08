@@ -247,7 +247,9 @@ public sealed class DownloadRequestListener : ICaptureListener
         // extension appears to hang), and the pipe connection would stay busy. Sending the ack
         // first lets the browser's sendNativeMessage return right away and lets the handler take
         // as long as it needs (including a user prompt) without blocking further captures.
-        _logger.LogInformation("Accepted browser download for {Url}", request.Url);
+        // Cookie values are never logged; only whether the browser's sign-in came with the capture.
+        _logger.LogInformation("Accepted browser download for {Url} (browser sign-in: {CookieCount} cookies)",
+            request.Url, request.Cookies?.Count ?? 0);
         await writer.WriteLineAsync("{\"ok\":true}").ConfigureAwait(false);
 
         try

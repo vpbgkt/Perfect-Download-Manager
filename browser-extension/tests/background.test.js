@@ -31,7 +31,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * `native` receives each message posted to the fake native port and returns either a reply object,
  * or null to mean "never replies", or throws the sentinel DISCONNECT to simulate a missing host.
  */
-function loadWorker({ native, store = {}, db = {} } = {}) {
+function loadWorker({ native, store = {}, db = {}, signin = null } = {}) {
     const calls = [];
     const record = (name, detail) => calls.push({ name, detail });
 
@@ -127,8 +127,24 @@ function loadWorker({ native, store = {}, db = {} } = {}) {
         tabs: {
             create: (o) => record("tab", o.url),
             query: () => Promise.resolve([])
+        },
+        // Optional permissions. `signin` is null (sign-in forwarding off) or { cookies: { url: [...] } }:
+        // the cookies chrome.cookies.getAll returns for each URL once the user has turned it on.
+        permissions: {
+            contains: (q) => {
+                record("permissions.contains", q);
+                return Promise.resolve(Boolean(signin));
+            }
         }
     };
+    if (signin) {
+        chrome.cookies = {
+            getAll: ({ url }) => {
+                record("cookies.getAll", url);
+                return Promise.resolve((signin.cookies && signin.cookies[url]) || []);
+            }
+        };
+    }
 
     // Shadowing `chrome` in a function scope keeps the real globals (timers, Promise) intact, which
     // a vm sandbox would not.
@@ -383,3 +399,121 @@ test("safety net: no host means the browser download is still left alone", async
     assert.deepEqual(w.of("cancel"), []);
     assert.deepEqual(w.of("download"), []);
 });
+
+// ---- Browser sign-in forwarding -------------------------------------------------------------------
+
+const driveCookie = {
+    name: "SID", value: "secret-sid", domain: ".example.com", path: "/",
+    secure: true, httpOnly: true, hostOnly: false, expirationDate: 2000000000
+};
+const hostCookie = {
+    name: "dl", value: "token", domain: "files.example.com", path: "/",
+    secure: true, httpOnly: false, hostOnly: true
+};
+
+test("sign-in on: the handoff carries the cookies for the link and its redirect, and the User-Agent", async () => {
+    const w = loadWorker({
+        native: readyHost,
+        signin: {
+            cookies: {
+                "https://example.com/start?id=1": [driveCookie],
+                "https://files.example.com/big-file.zip": [driveCookie, hostCookie]
+            }
+        }
+    });
+    await sleep(30);
+
+    const run = w.determineFilename(item({
+        url: "https://example.com/start?id=1",
+        finalUrl: "https://files.example.com/big-file.zip"
+    }));
+    await run.suggested;
+    await sleep(40);
+
+    const sends = w.of("native").filter((m) => !m.ping);
+    assert.equal(sends.length, 1);
+    const sent = sends[0];
+    assert.equal(sent.url, "https://files.example.com/big-file.zip");
+    // Both URLs' cookies, de-duplicated, in the shape PDM's BrowserCookie reads.
+    assert.deepEqual(sent.cookies.map((c) => c.name).sort(), ["SID", "dl"]);
+    assert.deepEqual(sent.cookies.find((c) => c.name === "SID"), {
+        name: "SID", value: "secret-sid", domain: ".example.com", path: "/",
+        secure: true, httpOnly: true, hostOnly: false, expires: 2000000000
+    });
+    assert.equal(sent.cookies.find((c) => c.name === "dl").expires, null, "a session cookie has no expiry");
+    assert.equal(typeof sent.userAgent, "string");
+    // Permission checked for exactly the origins involved.
+    const asked = w.of("permissions.contains").find((q) => q.permissions && q.origins && q.origins.length === 2);
+    assert.ok(asked, "asks about the link's and the redirect's origins");
+});
+
+test("sign-in on: a private-window download never carries cookies", async () => {
+    const w = loadWorker({
+        native: readyHost,
+        signin: { cookies: { "https://example.com/big-file.zip": [driveCookie] } }
+    });
+    await sleep(30);
+
+    const run = w.determineFilename(item({ incognito: true }));
+    await run.suggested;
+    await sleep(40);
+
+    const sends = w.of("native").filter((m) => !m.ping);
+    assert.equal(sends.length, 1);
+    assert.equal(sends[0].cookies, undefined);
+    assert.equal(sends[0].userAgent, undefined);
+    assert.equal(w.of("cookies.getAll").length, 0, "the cookie store is not even read");
+});
+
+test("sign-in on, but the browser has no cookies for the link: nothing extra is sent", async () => {
+    const w = loadWorker({ native: readyHost, signin: { cookies: {} } });
+    await sleep(30);
+
+    const run = w.determineFilename(item());
+    await run.suggested;
+    await sleep(40);
+
+    const sends = w.of("native").filter((m) => !m.ping);
+    assert.deepEqual(sends[0], {
+        url: "https://example.com/big-file.zip",
+        referrer: "https://example.com/",
+        filename: "big-file.zip"
+    });
+});
+
+test("sign-in on: the context menu sends the link's cookies; a private tab's link does not", async () => {
+    const w = loadWorker({
+        native: readyHost,
+        signin: { cookies: { "https://example.com/private.zip": [driveCookie] } }
+    });
+    await sleep(30);
+
+    w.fire("menuClicked", { linkUrl: "https://example.com/private.zip" }, { url: "https://example.com/", incognito: false });
+    await sleep(40);
+    w.fire("menuClicked", { linkUrl: "https://example.com/private.zip" }, { url: "https://example.com/", incognito: true });
+    await sleep(40);
+
+    const sends = w.of("native").filter((m) => !m.ping);
+    assert.equal(sends.length, 2);
+    assert.equal(sends[0].cookies.length, 1);
+    assert.equal(sends[1].cookies, undefined);
+});
+
+test("needs_browser with sign-in off: the notice offers to turn it on and opens that setting", async () => {
+    const w = loadWorker({
+        native: (msg) => (msg.ping
+            ? { ok: true, pong: true, hostVersion: "3", appRunning: true }
+            : { ok: false, error: "needs_browser" })
+    });
+    await sleep(30);
+
+    const run = w.determineFilename(item());
+    await run.suggested;
+    await sleep(60);
+
+    const notices = w.of("notify");
+    assert.ok(notices.some((m) => /use your browser sign-in/.test(m)), "explains how PDM could take it");
+    w.fire("notificationClicked", "n1");
+    assert.ok(w.of("tab").some((u) => /options\.html#signin$/.test(u)), "clicking opens the sign-in setting");
+});
+

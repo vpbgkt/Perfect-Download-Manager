@@ -11,28 +11,118 @@ namespace PDM.Core.Net;
 /// more reliable than HEAD across real-world servers and tells us in one round trip
 /// whether ranges are supported (HTTP 206 + Content-Range) and the total size.
 /// The response body is never read; only headers are consumed.
+///
+/// <para><b>Browser sign-in.</b> When a capture carries the browser's cookies, the probe tries, in
+/// order: the cookies with PDM's own User-Agent; the cookies with the browser's User-Agent (for sites
+/// that tie a session to it); and finally no session at all, which is exactly the request PDM made
+/// before sign-in forwarding existed. A way that is "rejected" (a sign-in page, 401, 403 or 404) moves
+/// on to the next, so a file that downloaded without the session still downloads. The result records
+/// which way worked in <see cref="RemoteFileInfo.SessionUse"/>.</para>
 /// </summary>
 public sealed class RemoteFileInspector : IRemoteFileInspector
 {
     private readonly HttpClient _client;
+    private readonly IHttpSessionFactory? _sessions;
 
     public RemoteFileInspector(HttpClientProvider provider)
     {
         ArgumentNullException.ThrowIfNull(provider);
         _client = provider.Client;
+        _sessions = provider;
     }
 
     /// <summary>Creates an inspector over a preconfigured client (useful for testing/DI).</summary>
-    public RemoteFileInspector(HttpClient client)
+    /// <param name="client">The shared client for requests without a browser session.</param>
+    /// <param name="sessions">
+    /// Creates clients that carry a browser session. Null disables sign-in probing: sessions are ignored.
+    /// </param>
+    public RemoteFileInspector(HttpClient client, IHttpSessionFactory? sessions = null)
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
+        _sessions = sessions;
     }
 
     /// <inheritdoc />
-    public async Task<RemoteFileInfo> InspectAsync(Uri url, string? referrer = null, CancellationToken cancellationToken = default)
+    public Task<RemoteFileInfo> InspectAsync(Uri url, string? referrer = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        return ProbeAsync(_client, url, referrer, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<RemoteFileInfo> InspectAsync(
+        Uri url, string? referrer, BrowserSession? session, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(url);
 
+        if (session is not { HasCookies: true } || _sessions is null)
+        {
+            return await ProbeAsync(_client, url, referrer, cancellationToken).ConfigureAwait(false);
+        }
+
+        // Which User-Agent to pair with the cookies, in order. PDM's own first (null), because a browser
+        // User-Agent over PDM's TLS fingerprint is what CDNs flag as impersonation (see
+        // HttpClientProvider); the browser's when the site turns out to need it. A session that needed
+        // it before tries it first, so a resume does not pay for the known-bad probe again.
+        bool hasUserAgent = !string.IsNullOrWhiteSpace(session.UserAgent);
+        string?[] userAgents = session.SendUserAgent && hasUserAgent
+            ? new[] { session.UserAgent, null }
+            : hasUserAgent ? new[] { null, session.UserAgent } : new string?[] { null };
+
+        foreach (string? userAgent in userAgents)
+        {
+            RemoteFileInfo? info = await TryWithSessionAsync(url, referrer, session, userAgent, cancellationToken)
+                .ConfigureAwait(false);
+            if (info is not null)
+            {
+                return info.WithSessionUse(userAgent is null
+                    ? BrowserSessionUse.Cookies
+                    : BrowserSessionUse.CookiesAndUserAgent);
+            }
+        }
+
+        // The session did not get the file. Make the plain request PDM always made, so its outcome
+        // (a file, a web page, or the server's error) is reported exactly as it was before.
+        return await ProbeAsync(_client, url, referrer, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Probes with the session's cookies. Returns the info when that reached the file, or null when the
+    /// server rejected it (a web page, 401, 403 or 404) so the caller can try the next way. Any other
+    /// failure (network error, server error, cancellation) propagates: another way would not fix it.
+    /// On success the session takes on any cookies the server set along the way.
+    /// </summary>
+    private async Task<RemoteFileInfo?> TryWithSessionAsync(
+        Uri url, string? referrer, BrowserSession session, string? userAgent, CancellationToken cancellationToken)
+    {
+        CookieContainer jar = SessionCookies.CreateContainer(session.Cookies);
+        using HttpClient client = _sessions!.CreateClient(jar, userAgent);
+
+        RemoteFileInfo info;
+        try
+        {
+            info = await ProbeAsync(client, url, referrer, cancellationToken).ConfigureAwait(false);
+        }
+        catch (HttpRequestException ex) when (IsRejection(ex.StatusCode))
+        {
+            return null;
+        }
+
+        if (info.IsLikelyWebPage)
+        {
+            return null;
+        }
+
+        session.Cookies = SessionCookies.Snapshot(jar);
+        return info;
+    }
+
+    private static bool IsRejection(HttpStatusCode? status) =>
+        status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound;
+
+    private static async Task<RemoteFileInfo> ProbeAsync(
+        HttpClient client, Uri url, string? referrer, CancellationToken cancellationToken)
+    {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Range = new RangeHeaderValue(0, 0);
 
@@ -44,22 +134,7 @@ public sealed class RemoteFileInspector : IRemoteFileInspector
             request.Headers.Referrer = referrerUri;
         }
 
-        // ──────────────────────────────────────────────────────────────────────────────────────
-        // TODO: Forward session cookies / auth headers on the probe too (same as in DownloadWorker).
-        //
-        // Without the browser's session Cookie, Google Drive (and similar login-gated services)
-        // may return an HTML interstitial even on the probe request, causing PrepareAsync to throw
-        // LikelyWebPageException for a URL that is actually a valid file when the session is present.
-        //
-        // Once DownloadRequest/DownloadState carries a Headers dictionary, accept it as a parameter
-        // here and attach forwardable headers to this probe request. This mirrors the existing
-        // Referrer forwarding pattern above.
-        //
-        // See DownloadRequest.cs class-level remarks for the full implementation plan and why this
-        // is blocked on browser extension permission decisions.
-        // ──────────────────────────────────────────────────────────────────────────────────────
-
-        using HttpResponseMessage response = await _client
+        using HttpResponseMessage response = await client
             .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
 

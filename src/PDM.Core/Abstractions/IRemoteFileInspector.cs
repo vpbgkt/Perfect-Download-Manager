@@ -22,4 +22,17 @@ public interface IRemoteFileInspector
     /// </param>
     /// <param name="cancellationToken">Token used to cancel probing.</param>
     Task<RemoteFileInfo> InspectAsync(Uri url, string? referrer = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Inspects <paramref name="url"/>, using the browser's sign-in when the plain request is not
+    /// served the file. The result's <see cref="RemoteFileInfo.SessionUse"/> says whether (and how)
+    /// the session was needed. Implementations that cannot send cookies ignore the session.
+    /// </summary>
+    /// <param name="url">The resource to inspect.</param>
+    /// <param name="referrer">Optional referrer, as for the overload without a session.</param>
+    /// <param name="session">The browser's cookies for this download, or null.</param>
+    /// <param name="cancellationToken">Token used to cancel probing.</param>
+    Task<RemoteFileInfo> InspectAsync(
+        Uri url, string? referrer, BrowserSession? session, CancellationToken cancellationToken = default) =>
+        InspectAsync(url, referrer, cancellationToken);
 }

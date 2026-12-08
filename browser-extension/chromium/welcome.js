@@ -119,6 +119,32 @@ if (closeReady) {
   });
 }
 
+// ---- Browser sign-in (optional) ---------------------------------------------
+
+// The page is a normal tab, so Chrome's permission prompt can be raised right here.
+const signinAllow = $("signin-allow");
+const signinNote = $("signin-note");
+
+async function renderSignin() {
+  if (!signinAllow) return;
+  const on = await window.PDMSessionAccess.query();
+  signinAllow.disabled = on;
+  signinAllow.textContent = on ? "Sign-in downloads are on" : "Allow downloads that need sign-in";
+}
+
+if (signinAllow) {
+  signinAllow.addEventListener("click", async () => {
+    const ok = await window.PDMSessionAccess.request();
+    setNote(signinNote,
+      ok ? "Done. Files that need your sign-in will now go to PDM too. You can turn this off in settings."
+         : "Not turned on. You can do it later in settings.",
+      ok ? "ok" : "warn");
+    await renderSignin();
+  });
+  window.PDMSessionAccess.onChange(() => { renderSignin(); });
+  renderSignin();
+}
+
 // ---- Version ----------------------------------------------------------------
 
 try {

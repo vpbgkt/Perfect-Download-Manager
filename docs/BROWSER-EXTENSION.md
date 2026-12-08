@@ -26,6 +26,8 @@ machine; there is no cloud dependency for browser capture.
 - **Optional interception** of every browser download so PDM handles it instead. When enabled,
   PDM cancels the browser's own download to avoid duplicates.
 - Chrome notification confirming each capture landed.
+- **Optional: downloads that need your sign-in.** Turn on *Use my browser sign-in for downloads*
+  and PDM can also fetch files only a signed-in user can get (see below).
 
 ## Prerequisites
 
@@ -57,6 +59,44 @@ handoff"** off means you asked the browser to keep downloading too, so it prompt
 
 See [`browser-extension/README.md`](../browser-extension/README.md) for the pipeline ordering and the
 constraints the barrier imposes.
+
+## Downloads that need sign-in (optional)
+
+Some files are only served to a signed-in user: private Google Drive, OneDrive and Dropbox files,
+members-only download areas, company portals, self-hosted file hosts such as Nextcloud. Without your
+sign-in PDM gets a login page instead of the file, so by default the extension lets the browser
+download those (you'll see *"This file needs your browser's session…"*).
+
+Turn on **Settings → Downloads that need sign-in → Use my browser sign-in for downloads** (the setup
+page and the popup link to it). Chrome asks you to allow the `cookies` permission and access to the
+sites you visit. From then on, each download handed to PDM also carries the cookies your browser
+holds for that link (and the address it redirected to) and your browser's user-agent string. This
+is the same information IDM's browser integration hands over; PDM doesn't use any cloud-provider
+API.
+
+How it is kept safe:
+
+- **Only for the link being downloaded.** The extension asks the browser for the cookies of that
+  URL only, and PDM gives each cookie only to the host and path it belongs to, re-checked on every
+  redirect. A site's sign-in never travels to a CDN, S3 bucket or any other host a download
+  redirects to.
+- **Never from private windows**, never in the background, never sent anywhere but the PDM app on
+  this PC.
+- **Used only when needed.** PDM first tries your cookies with its own user-agent, then with the
+  browser's user-agent (some sites tie a sign-in to it), and finally without any sign-in, exactly as
+  before. A file that downloaded without the feature still does.
+- **Kept encrypted, briefly.** While a download is unfinished its cookies are stored encrypted with
+  Windows DPAPI for your Windows account (`%LOCALAPPDATA%\PerfectDownloadManager\secrets`) so it can
+  resume after a restart. They are deleted when the download completes, is cancelled or is removed,
+  and cookie values are never logged.
+
+Sign-ins expire. If a paused download fails with *"Your browser sign-in for this site has probably
+expired"*, open the download page in your browser (sign in again if asked), then right-click the
+download in PDM → **Refresh from browser** and click the download link again. PDM picks up the
+fresh sign-in and continues where it left off.
+
+Turn it off at any time by unticking the option, or by removing the extension's site access on
+`chrome://extensions`.
 
 ## Install — from the Chrome Web Store (one-click)
 
@@ -158,3 +198,11 @@ Still open:
   amber in the second case.
 - **The wrong browser gets the download** → intercept-toggle is only per browser. Toggle it off
   in browsers where you don't want auto-redirect.
+- **"This file needs your browser's session…" and the file downloads in the browser** → PDM got a
+  sign-in page instead of the file. Turn on *Use my browser sign-in for downloads* (the notification
+  links straight to it). If it is already on, the site checks something PDM can't reproduce, such
+  as a JavaScript challenge, so the browser keeps those downloads.
+- **"Your browser sign-in for this site has probably expired"** → see *Downloads that need sign-in*
+  above: refresh the download from the browser.
+- **A private-window download goes to the browser even with sign-in on** → by design: cookies from
+  private windows are never handed to PDM.

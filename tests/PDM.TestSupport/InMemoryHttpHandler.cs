@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 
@@ -42,6 +43,27 @@ public sealed class InMemoryHttpHandler : HttpMessageHandler
     /// <summary>Apply truncation only while the request count is below this value.</summary>
     public int DropUntilRequest { get; set; }
 
+    /// <summary>
+    /// When set (for example <c>SID=good</c>), the file is only served to requests whose <c>Cookie</c>
+    /// header contains it; others get a small HTML sign-in page, like Google Drive's.
+    /// </summary>
+    public string? RequiredCookie { get; set; }
+
+    /// <summary>When set, the file is only served to requests whose User-Agent contains it.</summary>
+    public string? RequiredUserAgent { get; set; }
+
+    /// <summary>When set, a request whose <c>Cookie</c> header contains it is refused with 403.</summary>
+    public string? RejectedCookie { get; set; }
+
+    /// <summary>When set, added as a <c>Set-Cookie</c> header to every file response.</summary>
+    public string? SetCookie { get; set; }
+
+    /// <summary>The <c>Cookie</c> header of every request, in order (null when absent).</summary>
+    public ConcurrentQueue<string?> CookieHeaders { get; } = new();
+
+    /// <summary>The User-Agent of every request, in order (null when absent).</summary>
+    public ConcurrentQueue<string?> UserAgents { get; } = new();
+
     /// <summary>Configures the handler to fail the first <paramref name="count"/> requests with 503.</summary>
     public InMemoryHttpHandler WithFailures(int count)
     {
@@ -54,6 +76,32 @@ public sealed class InMemoryHttpHandler : HttpMessageHandler
     {
         int requestNumber = Interlocked.Increment(ref _requestCount);
         await Task.Yield();
+
+        string? cookie = request.Headers.TryGetValues("Cookie", out IEnumerable<string>? cookieValues)
+            ? string.Join("; ", cookieValues)
+            : null;
+        string? userAgent = request.Headers.TryGetValues("User-Agent", out IEnumerable<string>? uaValues)
+            ? string.Join(" ", uaValues)
+            : null;
+        CookieHeaders.Enqueue(cookie);
+        UserAgents.Enqueue(userAgent);
+
+        if (RejectedCookie is not null && cookie is not null && cookie.Contains(RejectedCookie, StringComparison.Ordinal))
+        {
+            return new HttpResponseMessage(HttpStatusCode.Forbidden) { RequestMessage = request };
+        }
+
+        if ((RequiredCookie is not null && (cookie is null || !cookie.Contains(RequiredCookie, StringComparison.Ordinal))) ||
+            (RequiredUserAgent is not null && (userAgent is null || !userAgent.Contains(RequiredUserAgent, StringComparison.Ordinal))))
+        {
+            var page = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                RequestMessage = request,
+                Content = new StringContent("<html><body>Sign in to continue</body></html>")
+            };
+            page.Content.Headers.ContentType = new MediaTypeHeaderValue("text/html") { CharSet = "utf-8" };
+            return page;
+        }
 
         if (Interlocked.Decrement(ref _failuresRemaining) >= 0)
         {
@@ -115,6 +163,11 @@ public sealed class InMemoryHttpHandler : HttpMessageHandler
         {
             response.Content.Headers.ContentDisposition =
                 new ContentDispositionHeaderValue("attachment") { FileName = FileName };
+        }
+
+        if (SetCookie is not null)
+        {
+            response.Headers.TryAddWithoutValidation("Set-Cookie", SetCookie);
         }
 
         response.Headers.ETag = new EntityTagHeaderValue("\"test-etag\"");

@@ -1,10 +1,12 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using PDM.Core.Downloading;
 using PDM.Core.Models;
 using PDM.Core.Net;
 using PDM.Core.Persistence;
+using PDM.Core.Serialization;
 using PDM.Infrastructure;
 using PDM.Licensing;
 using PDM.Licensing.Signed;
@@ -27,6 +29,7 @@ internal static class Program
         failures += await Check("sqlite-roundtrip", SqliteRoundtripAsync);
         failures += await Check("sidecar-state-json", SidecarStateAsync);
         failures += await Check("settings-json", SettingsAsync);
+        failures += await Check("browser-session", () => Task.FromResult(BrowserSessionRoundTrip()));
         failures += await Check("licensing-token", () => Task.FromResult(LicensingToken()));
         failures += await Check("dpapi-store", DpapiStoreAsync);
         failures += await Check("updater-canonicalize", () => Task.FromResult(UpdaterCanonicalize()));
@@ -122,6 +125,29 @@ internal static class Program
         {
             TryDelete(file);
         }
+    }
+
+    // Core: a captured browser sign-in. The extension's payload is read via source-gen, turned into a
+    // cookie jar (System.Net.CookieContainer) that scopes cookies per host, and round-tripped for the
+    // encrypted store.
+    private static bool BrowserSessionRoundTrip()
+    {
+        const string payload =
+            "{\"url\":\"https://drive.example.test/f\",\"cookies\":[{\"name\":\"SID\",\"value\":\"x\"," +
+            "\"domain\":\".example.test\",\"path\":\"/\",\"secure\":true,\"httpOnly\":true,\"hostOnly\":false," +
+            "\"expires\":4102444800}],\"userAgent\":\"Mozilla/5.0\"}";
+        DownloadRequest? request = JsonSerializer.Deserialize(payload, PdmCoreJsonContext.Default.DownloadRequest);
+        BrowserSession? session = request?.ToBrowserSession();
+        Require(session is { HasCookies: true }, "session not read from the extension payload");
+
+        System.Net.CookieContainer jar = SessionCookies.CreateContainer(session!.Cookies);
+        Require(jar.GetCookieHeader(new Uri("https://drive.example.test/")) == "SID=x", "cookie not scoped to its domain");
+        Require(jar.GetCookieHeader(new Uri("https://other.test/")).Length == 0, "cookie leaked to another site");
+
+        byte[] stored = JsonSerializer.SerializeToUtf8Bytes(session, PdmCoreJsonContext.Default.BrowserSession);
+        BrowserSession? back = JsonSerializer.Deserialize(stored, PdmCoreJsonContext.Default.BrowserSession);
+        Require(back is { HasCookies: true } && back.UserAgent == "Mozilla/5.0", "session round-trip mismatch");
+        return true;
     }
 
     // Licensing: ECDSA P-256 sign + verify and LicenseClaims JSON source-gen deserialize.

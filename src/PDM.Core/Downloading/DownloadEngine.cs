@@ -1,5 +1,7 @@
+using System.Net;
 using PDM.Core.Abstractions;
 using PDM.Core.Models;
+using PDM.Core.Net;
 using PDM.Core.Util;
 
 namespace PDM.Core.Downloading;
@@ -11,6 +13,11 @@ namespace PDM.Core.Downloading;
 /// the caller's <see cref="CancellationToken"/>: cancel the token to stop, then either
 /// call <see cref="RunAsync"/> again to resume from persisted state, or delete the
 /// state to abandon it. Higher-level queueing lives in the download manager layer.
+///
+/// <para>Downloads that need the browser's sign-in take a <see cref="BrowserSession"/>: the probe uses
+/// it as described on <see cref="RemoteFileInspector"/>, and a run whose state says it needs the
+/// session gets its own client with the session's cookie jar (see <see cref="IHttpSessionFactory"/>).
+/// Every other download uses the shared client exactly as before.</para>
 /// </summary>
 public sealed class DownloadEngine
 {
@@ -18,18 +25,29 @@ public sealed class DownloadEngine
     private readonly IDownloadStateStore _stateStore;
     private readonly HttpClient _client;
     private readonly DownloadOptions _defaultOptions;
+    private readonly IHttpSessionFactory? _sessions;
 
+    /// <param name="inspector">Probes URLs.</param>
+    /// <param name="stateStore">Persists resumable state.</param>
+    /// <param name="client">The shared client for downloads without a browser session.</param>
+    /// <param name="defaultOptions">Options used when a call does not pass its own.</param>
+    /// <param name="sessions">
+    /// Creates per-download clients for sign-in downloads. Null runs every download on the shared
+    /// client (sessions are then ignored), which is what the CLI and most tests want.
+    /// </param>
     public DownloadEngine(
         IRemoteFileInspector inspector,
         IDownloadStateStore stateStore,
         HttpClient client,
-        DownloadOptions? defaultOptions = null)
+        DownloadOptions? defaultOptions = null,
+        IHttpSessionFactory? sessions = null)
     {
         _inspector = inspector ?? throw new ArgumentNullException(nameof(inspector));
         _stateStore = stateStore ?? throw new ArgumentNullException(nameof(stateStore));
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _defaultOptions = defaultOptions ?? new DownloadOptions();
         _defaultOptions.Validate();
+        _sessions = sessions;
     }
 
     /// <summary>
@@ -51,6 +69,11 @@ public sealed class DownloadEngine
     /// persisted on the state so every segment request carries it too. Lets hot-link-protected
     /// downloads that the browser could fetch succeed here as well. Ignored when null/empty.
     /// </param>
+    /// <param name="session">
+    /// The browser's sign-in for this download, or null. Used for the probe; when the probe needed it,
+    /// the state is marked <see cref="DownloadState.UsesBrowserSession"/> and the caller must keep the
+    /// session (encrypted) to pass to <see cref="RunAsync"/>.
+    /// </param>
     /// <param name="cancellationToken">Token used to cancel probing.</param>
     public async Task<DownloadState> PrepareAsync(
         Uri url,
@@ -61,15 +84,16 @@ public sealed class DownloadEngine
         bool allowWebPage = false,
         DownloadOptions? options = null,
         string? referrer = null,
+        BrowserSession? session = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(url);
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
 
-        RemoteFileInfo info = await _inspector.InspectAsync(url, referrer, cancellationToken).ConfigureAwait(false);
+        RemoteFileInfo info = await _inspector.InspectAsync(url, referrer, session, cancellationToken).ConfigureAwait(false);
         return await PrepareFromInfoAsync(
                 url, info, destinationDirectory, fileNameOverride, category, overwritePolicy,
-                allowWebPage, options, referrer, cancellationToken)
+                allowWebPage, options, referrer, session, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -77,6 +101,7 @@ public sealed class DownloadEngine
     /// Same as <see cref="PrepareAsync"/> but uses an already-obtained <paramref name="info"/> instead
     /// of probing the URL again. This lets a caller that probed for duplicate detection reuse that
     /// single probe for the actual prepare, so a new download never costs two network round trips.
+    /// Pass the same <paramref name="session"/> the probe was made with.
     /// </summary>
     public async Task<DownloadState> PrepareFromInfoAsync(
         Uri url,
@@ -88,6 +113,7 @@ public sealed class DownloadEngine
         bool allowWebPage = false,
         DownloadOptions? options = null,
         string? referrer = null,
+        BrowserSession? session = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(url);
@@ -131,6 +157,7 @@ public sealed class DownloadEngine
         }
 
         var segments = SegmentPlanner.Plan(info.TotalBytes, info.SupportsRanges, effective);
+        bool usesSession = AdoptSession(session, info);
 
         var state = new DownloadState
         {
@@ -142,6 +169,7 @@ public sealed class DownloadEngine
             SourceUrl = url.AbsoluteUri,
             EffectiveUrl = info.EffectiveUrl.AbsoluteUri,
             Referrer = string.IsNullOrWhiteSpace(referrer) ? null : referrer,
+            UsesBrowserSession = usesSession,
             DestinationPath = destination,
             TotalBytes = info.TotalBytes,
             SupportsRanges = info.SupportsRanges,
@@ -176,22 +204,90 @@ public sealed class DownloadEngine
     }
 
     /// <summary>
+    /// Probes <paramref name="url"/> with the browser's sign-in available (see
+    /// <see cref="RemoteFileInspector"/>). The result's <see cref="RemoteFileInfo.SessionUse"/> says
+    /// whether the session was needed.
+    /// </summary>
+    public Task<RemoteFileInfo> InspectAsync(
+        Uri url, string? referrer, BrowserSession? session, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        return _inspector.InspectAsync(url, referrer, session, cancellationToken);
+    }
+
+    /// <summary>
+    /// Records on <paramref name="session"/> how the probe in <paramref name="info"/> used it, and
+    /// returns whether the download needs it. A download only needs the session when the probe did.
+    /// </summary>
+    public static bool AdoptSession(BrowserSession? session, RemoteFileInfo info)
+    {
+        ArgumentNullException.ThrowIfNull(info);
+        if (session is not { HasCookies: true } || info.SessionUse == BrowserSessionUse.None)
+        {
+            return false;
+        }
+
+        session.SendUserAgent = info.SessionUse == BrowserSessionUse.CookiesAndUserAgent;
+        return true;
+    }
+
+    /// <summary>
     /// Runs (or resumes) the download described by <paramref name="state"/>. Progress is
     /// reported through <paramref name="progress"/>. Cancelling <paramref name="cancellationToken"/>
     /// pauses the transfer and preserves resumable state.
     /// </summary>
+    /// <param name="state">The download to run.</param>
+    /// <param name="progress">Receives progress snapshots.</param>
+    /// <param name="options">Per-download options; engine defaults otherwise.</param>
+    /// <param name="globalLimiter">Shared speed cap across downloads.</param>
+    /// <param name="session">
+    /// The browser's sign-in, for a state marked <see cref="DownloadState.UsesBrowserSession"/>. The
+    /// transfer then runs on its own client with the session's cookie jar, and when it ends the session
+    /// takes on any cookies the server refreshed, so the caller can store them for the next resume.
+    /// Ignored for other downloads.
+    /// </param>
+    /// <param name="cancellationToken">Cancel to pause.</param>
     public Task RunAsync(
         DownloadState state,
         IProgress<DownloadProgress>? progress = null,
         DownloadOptions? options = null,
         SpeedLimiter? globalLimiter = null,
+        BrowserSession? session = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
 
-        var worker = new DownloadWorker(
-            state, options ?? _defaultOptions, _client, _stateStore, progress, globalLimiter);
-        return worker.RunAsync(cancellationToken);
+        DownloadOptions effective = options ?? _defaultOptions;
+        if (!state.UsesBrowserSession || session is not { HasCookies: true } || _sessions is null)
+        {
+            var worker = new DownloadWorker(state, effective, _client, _stateStore, progress, globalLimiter);
+            return worker.RunAsync(cancellationToken);
+        }
+
+        return RunWithSessionAsync(state, effective, progress, globalLimiter, session, _sessions, cancellationToken);
+    }
+
+    private async Task RunWithSessionAsync(
+        DownloadState state,
+        DownloadOptions options,
+        IProgress<DownloadProgress>? progress,
+        SpeedLimiter? globalLimiter,
+        BrowserSession session,
+        IHttpSessionFactory sessions,
+        CancellationToken cancellationToken)
+    {
+        CookieContainer jar = SessionCookies.CreateContainer(session.Cookies);
+        using HttpClient client = sessions.CreateClient(jar, session.SendUserAgent ? session.UserAgent : null);
+        try
+        {
+            var worker = new DownloadWorker(state, options, client, _stateStore, progress, globalLimiter);
+            await worker.RunAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            // Servers rotate sign-in cookies during long transfers; keep the fresh ones for the next resume.
+            session.Cookies = SessionCookies.Snapshot(jar);
+        }
     }
 
     /// <summary>
@@ -212,7 +308,7 @@ public sealed class DownloadEngine
                 url, destinationDirectory, fileNameOverride, category, overwritePolicy,
                 allowWebPage, options, referrer: null, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
-        await RunAsync(state, progress, options, globalLimiter: null, cancellationToken).ConfigureAwait(false);
+        await RunAsync(state, progress, options, globalLimiter: null, cancellationToken: cancellationToken).ConfigureAwait(false);
         return state;
     }
 

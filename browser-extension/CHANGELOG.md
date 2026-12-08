@@ -1,5 +1,23 @@
 # Changelog — PDM Browser Integration
 
+## 1.4.0
+
+**Downloads that need your sign-in (optional)**
+- New setting, *Use my browser sign-in for downloads* (Settings → Downloads that need sign-in, also
+  offered on the setup page and linked from the popup). When on, each handoff also carries the
+  cookies the browser holds for the link and for where it redirected, plus the browser's
+  user-agent, so PDM can download files only a signed-in user can get: private cloud-drive files,
+  members areas, company and self-hosted file portals.
+- Built on **optional** permissions (`cookies`, and `http://*/*` / `https://*/*` site access),
+  requested only when the user turns the setting on. Updating from 1.3.x asks for nothing and
+  changes nothing until then.
+- Never for private (incognito) windows, never in the background, only for the link being
+  downloaded, and only sent to the PDM app on the same computer.
+- When a file still has to go back to the browser (`needs_browser`) and the setting is off, the
+  notice now says so, and clicking it opens the setting.
+- Needs PDM with native host protocol 3 to take effect; an older desktop app ignores the extra
+  fields and behaves as before.
+
 ## 1.3.1
 
 **PDFs and documents that need your browser session no longer fail**

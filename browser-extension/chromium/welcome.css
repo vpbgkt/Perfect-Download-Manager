@@ -120,6 +120,8 @@ h1 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
   color: var(--fg);
 }
 .callout strong { display: block; margin-bottom: 3px; }
+.callout--info { background: var(--hover); border-color: var(--border); margin-top: 18px; }
+.signin-row { margin-top: 12px; }
 
 /* ---- Buttons ---- */
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

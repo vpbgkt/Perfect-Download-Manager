@@ -37,7 +37,7 @@ namespace PDM.Core.Net;
 /// path is always taken.
 /// </para>
 /// </summary>
-public sealed class HttpClientProvider : IDisposable
+public sealed class HttpClientProvider : IHttpSessionFactory, IDisposable
 {
     /// <summary>Default User-Agent used when the caller does not supply one.</summary>
     public const string DefaultUserAgent = "PerfectDownloadManager/1.0 (Windows)";
@@ -47,10 +47,14 @@ public sealed class HttpClientProvider : IDisposable
 
     private readonly HttpMessageHandler _handler;
     private readonly HttpClient _client;
+    private readonly IWebProxy? _proxy;
+    private readonly string _userAgent;
     private bool _disposed;
 
     public HttpClientProvider(IWebProxy? proxy = null, string? userAgent = null)
     {
+        _proxy = proxy;
+        _userAgent = string.IsNullOrWhiteSpace(userAgent) ? DefaultUserAgent : userAgent;
         _handler = CreateHandler(proxy);
 
         _client = new HttpClient(_handler, disposeHandler: false)
@@ -60,16 +64,63 @@ public sealed class HttpClientProvider : IDisposable
             Timeout = Timeout.InfiniteTimeSpan
         };
 
-        _client.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent ?? DefaultUserAgent);
+        ApplyDefaultHeaders(_client, _userAgent);
+    }
 
+    /// <summary>
+    /// Creates a client for one download that carries the browser's sign-in (see
+    /// <see cref="IHttpSessionFactory"/>). It gets its own handler, because a cookie container belongs
+    /// to a handler and each sign-in download needs its own jar; the shared client used by every other
+    /// download is untouched. The caller disposes the returned client, which disposes its handler.
+    /// </summary>
+    public HttpClient CreateClient(CookieContainer cookies, string? userAgent)
+    {
+        ArgumentNullException.ThrowIfNull(cookies);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        var client = new HttpClient(CreateHandler(_proxy, cookies), disposeHandler: true)
+        {
+            Timeout = Timeout.InfiniteTimeSpan
+        };
+
+        if (string.IsNullOrWhiteSpace(userAgent) || !TryApplyDefaultHeaders(client, userAgent))
+        {
+            client.DefaultRequestHeaders.Clear();
+            ApplyDefaultHeaders(client, _userAgent);
+        }
+
+        return client;
+    }
+
+    private static void ApplyDefaultHeaders(HttpClient client, string userAgent)
+    {
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
+        ApplyContentHeaders(client);
+    }
+
+    // A browser User-Agent is free text that may not parse as product tokens; accept it as-is, but
+    // only when it is a valid header value.
+    private static bool TryApplyDefaultHeaders(HttpClient client, string userAgent)
+    {
+        if (!client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", userAgent))
+        {
+            return false;
+        }
+
+        ApplyContentHeaders(client);
+        return true;
+    }
+
+    private static void ApplyContentHeaders(HttpClient client)
+    {
         // Ask for the bytes verbatim (no gzip/deflate/br). We stream to disk and rely on exact
         // Content-Length / Content-Range values for segmentation and resume, which transparent
         // decompression would invalidate. This mirrors what resumable download managers do.
-        _client.DefaultRequestHeaders.AcceptEncoding.ParseAdd("identity");
+        client.DefaultRequestHeaders.AcceptEncoding.ParseAdd("identity");
 
         // A generic Accept keeps us looking like a plain file client without pretending to be a
         // browser (see the class remarks on why we avoid a browser disguise).
-        _client.DefaultRequestHeaders.Accept.ParseAdd("*/*");
+        client.DefaultRequestHeaders.Accept.ParseAdd("*/*");
     }
 
     /// <summary>
@@ -80,7 +131,13 @@ public sealed class HttpClientProvider : IDisposable
     /// <para>Exposed so the cross-platform <c>PDM.Platform.IHttpHandlerFactory</c> seam can delegate
     /// to this single source of truth instead of duplicating the handler configuration.</para>
     /// </summary>
-    public static HttpMessageHandler CreateHandler(IWebProxy? proxy = null)
+    /// <param name="proxy">Explicit proxy, or null for a direct connection.</param>
+    /// <param name="cookies">
+    /// A download's cookie jar (the browser's sign-in), or null for the shared handler. With a jar the
+    /// handler sends only the cookies that match each request's host and path, including on every
+    /// redirect hop, and stores cookies the server sets.
+    /// </param>
+    public static HttpMessageHandler CreateHandler(IWebProxy? proxy = null, CookieContainer? cookies = null)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -118,11 +175,20 @@ public sealed class HttpClientProvider : IDisposable
                     : WindowsProxyUsePolicy.DoNotUseProxy,
                 Proxy = proxy
             };
+
+            if (cookies is not null)
+            {
+                // WinHTTP's own cookie handling is turned off and the jar is applied per request and
+                // per redirect hop (WinHttpHandler re-computes the Cookie header for each new URI).
+                winHttp.CookieUsePolicy = CookieUsePolicy.UseSpecifiedCookieContainer;
+                winHttp.CookieContainer = cookies;
+            }
+
             return winHttp;
         }
 
         // Non-Windows fallback (dev/CI only). Not exercised by the shipping Windows product.
-        return new SocketsHttpHandler
+        var sockets = new SocketsHttpHandler
         {
             AllowAutoRedirect = true,
             MaxAutomaticRedirections = 10,
@@ -135,6 +201,14 @@ public sealed class HttpClientProvider : IDisposable
             UseProxy = proxy is not null,
             Proxy = proxy
         };
+
+        if (cookies is not null)
+        {
+            sockets.UseCookies = true;
+            sockets.CookieContainer = cookies;
+        }
+
+        return sockets;
     }
 
     /// <summary>The shared, configured client. Safe for concurrent use.</summary>

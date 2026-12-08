@@ -3,6 +3,7 @@ using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using PDM.Core.Models;
 
 namespace PDM.NativeHost;
 
@@ -15,6 +16,9 @@ namespace PDM.NativeHost;
 /// Native messaging wire format: a 4-byte little-endian length prefix, then that many bytes of
 /// UTF-8 JSON. We read one message, act on it, reply, and exit — the browser starts a fresh
 /// host process per message when using sendNativeMessage, or keeps it open with connectNative.
+///
+/// <para>A message may carry the browser's sign-in for the link (its cookies and User-Agent). The host
+/// passes them through to the app untouched over the per-user pipe and never writes them anywhere.</para>
 /// </summary>
 internal static class Program
 {
@@ -23,8 +27,9 @@ internal static class Program
     /// <summary>
     /// Reported back to the extension on a ping so it can tell an up-to-date desktop app from an
     /// older one. Bump alongside meaningful protocol changes.
+    /// Version 3: messages may carry the browser's cookies and User-Agent.
     /// </summary>
-    private const string HostProtocolVersion = "2";
+    private const string HostProtocolVersion = "3";
 
     private static async Task<int> Main()
     {
@@ -82,7 +87,14 @@ internal static class Program
         }
 
         string payload = JsonSerializer.Serialize(
-            new PipePayload { Url = message.Url, Referrer = message.Referrer, FileName = message.FileName },
+            new PipePayload
+            {
+                Url = message.Url,
+                Referrer = message.Referrer,
+                FileName = message.FileName,
+                Cookies = message.Cookies is { Count: > 0 } ? message.Cookies : null,
+                UserAgent = message.Cookies is { Count: > 0 } ? message.UserAgent : null
+            },
             NativeHostJsonContext.Default.PipePayload);
 
         string? ack = await TrySendAsync(payload).ConfigureAwait(false);
@@ -297,6 +309,13 @@ internal static class Program
 
         [JsonPropertyName("filename")]
         public string? FileName { get; init; }
+
+        /// <summary>The browser's cookies for the link, when the user allowed the extension to read them.</summary>
+        [JsonPropertyName("cookies")]
+        public List<BrowserCookie>? Cookies { get; init; }
+
+        [JsonPropertyName("userAgent")]
+        public string? UserAgent { get; init; }
     }
 
     /// <summary>The newline-delimited JSON forwarded to the running PDM app over the named pipe.</summary>
@@ -310,6 +329,12 @@ internal static class Program
 
         [JsonPropertyName("filename")]
         public string? FileName { get; init; }
+
+        [JsonPropertyName("cookies")]
+        public List<BrowserCookie>? Cookies { get; init; }
+
+        [JsonPropertyName("userAgent")]
+        public string? UserAgent { get; init; }
     }
 
     /// <summary>Reply written back to the browser extension.</summary>

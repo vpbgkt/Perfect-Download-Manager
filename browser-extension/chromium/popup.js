@@ -13,6 +13,11 @@ const scanList = $("scan-list");
 const scanCount = $("scan-count");
 const sendAllBtn = $("send-all");
 const openOptionsBtn = $("open-options");
+const signinHint = $("signin-hint");
+const signinBtn = $("signin-btn");
+
+// Whether the page the last scan ran on is in a private window; its sign-in is never forwarded.
+let scanIncognito = false;
 
 // ---- Helpers ----------------------------------------------------------------
 
@@ -149,7 +154,9 @@ sendPageBtn.addEventListener("click", async () => {
     return;
   }
   sendPageBtn.disabled = true;
-  const res = await send({ type: "sendUrl", url: tab.url, referrer: "", filename: "" });
+  const res = await send({
+    type: "sendUrl", url: tab.url, referrer: "", filename: "", incognito: Boolean(tab.incognito)
+  });
   sendPageBtn.disabled = false;
   if (res && res.fallback === "browser") {
     // Honoured the click, just not with PDM. Say which downloader ran so the result is never a
@@ -230,7 +237,9 @@ function renderScan(items) {
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       btn.textContent = "…";
-      const res = await send({ type: "sendUrl", url: item.url, referrer: "", filename: "" });
+      const res = await send({
+        type: "sendUrl", url: item.url, referrer: "", filename: "", incognito: scanIncognito
+      });
       btn.textContent = res && res.fallback === "browser"
         ? "In browser"
         : (res && res.ok ? "Sent ✓" : "Failed");
@@ -250,6 +259,7 @@ scanBtn.addEventListener("click", async () => {
     return;
   }
   scanBtn.disabled = true;
+  scanIncognito = Boolean(tab.incognito);
   try {
     const results = await chrome.scripting.executeScript({
       target: { tabId: tab.id, allFrames: true },
@@ -281,9 +291,28 @@ sendAllBtn.addEventListener("click", async () => {
   if (!items.length) return;
   sendAllBtn.disabled = true;
   sendAllBtn.textContent = "Sending…";
-  const res = await send({ type: "sendBatch", items });
+  const res = await send({ type: "sendBatch", items, incognito: scanIncognito });
   sendAllBtn.textContent = res && res.ok ? `Sent ${res.sent}` : "Failed";
 });
+
+// ---- Browser sign-in ---------------------------------------------------------
+
+// Shows whether PDM may use the browser's sign-in. Turning it on happens on the settings page: Chrome's
+// permission prompt can close a popup before the answer comes back.
+async function renderSignin() {
+  const on = await window.PDMSessionAccess.query();
+  signinHint.textContent = on
+    ? "On: files behind a login also go to PDM."
+    : "Off: files behind a login download in the browser.";
+  signinBtn.textContent = on ? "Settings" : "Turn on";
+}
+
+signinBtn.addEventListener("click", async () => {
+  await send({ type: "openSigninSettings" });
+  window.close();
+});
+
+renderSignin();
 
 // ---- Options link -----------------------------------------------------------
 

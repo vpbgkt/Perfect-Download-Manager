@@ -60,6 +60,7 @@ What this extension does
 - A keyboard shortcut (Alt+Shift+P by default) to send the current tab to PDM.
 - Smart filtering: small files that gain nothing from a download manager (PDFs, Office documents, images) stay in the browser by default. One toggle sends everything to PDM instead.
 - Sends the download URL, referrer, and suggested filename to the PDM desktop app over a secure local channel (Chrome Native Messaging + a per-user Windows named pipe). Nothing is sent to any remote server by the extension.
+- Optional: downloads that need your sign-in. Turn on "Use my browser sign-in for downloads" in Settings and PDM can also download files that only a signed-in user can get, such as private cloud-drive files, members areas and company file portals. The cookies for that one link go only to the PDM app on your PC. Off until you turn it on; never used for private windows.
 
 Works before you install the desktop app
 - The download engine is the free PDM app for Windows. If it isn't installed yet, this extension does not break your downloads: it detects that the app is missing and leaves the download to your browser, untouched. You'll see a setup page explaining how to install PDM whenever you want the faster engine.
@@ -68,6 +69,7 @@ Works before you install the desktop app
 Privacy
 - The extension never uploads your browsing history, download list, or any personal data to a remote server. Every download URL you send stays on your machine, going only to the local PDM app.
 - Your settings are stored locally with chrome.storage.local. No telemetry, no analytics.
+- Cookies are read only if you turn on sign-in downloads, only for the link being downloaded, and only sent to the PDM app on the same computer.
 
 Get the desktop app
 - https://perfectdownloadmanager.com/#download
@@ -129,8 +131,16 @@ https://perfectdownloadmanager.com/support
 
 ## 4. Privacy practices — copy/paste
 
-This section is where extensions live or die in review. Because we do not collect any user
-data ourselves, every disclosure below is honest and easy.
+This section is where extensions live or die in review. We do not collect any user data
+ourselves. The one disclosure that needs care is the optional sign-in feature (1.4.0): it reads
+cookies, which the store counts as authentication information, so it is declared below even though
+the cookies only ever go to the local desktop app.
+
+> Since 1.4.0 `cookies` and site access are **optional** permissions (`optional_permissions` /
+> `optional_host_permissions`), requested from the Settings or setup page only when the user turns
+> the feature on. Do not move them to the required lists: a new required site-access permission
+> disables the extension for every existing user until they re-approve it, and draws the broad
+> "read and change all your data" warning at install.
 
 ### Single purpose
 ```
@@ -142,6 +152,16 @@ Send download URLs from the browser to the Perfect Download Manager desktop app 
 **downloads**
 ```
 This is the extension's core function. When the browser starts a download, the extension cancels it and forwards the URL to the Perfect Download Manager desktop app so the file is downloaded with multiple parallel connections instead. The user can turn this off with a toggle in the popup or the Settings page. The permission is also used to complete a download in the browser as a fallback when the desktop app is not installed or a handoff fails, so that no download is ever lost.
+```
+
+**cookies** (optional, requested only when the user turns on "Use my browser sign-in for downloads")
+```
+Optional, off by default. When the user turns on "Use my browser sign-in for downloads" in the extension's settings, the extension reads the cookies the browser holds for the one link being downloaded (and the address it redirected to) and passes them, with that link, to the Perfect Download Manager desktop app on the same computer, so the app can download files that are only served to a signed-in user (for example private cloud-drive files or a members-only download area). Cookies are never read for any other site, never from incognito windows, never in the background, and never sent to the developer or any third party.
+```
+
+**Host permissions: `http://*/*` and `https://*/*`** (optional, requested together with cookies)
+```
+Optional, off by default, requested only together with the cookies permission when the user turns on "Use my browser sign-in for downloads". chrome.cookies only returns a site's cookies when the extension has access to that site, and a download can come from any site the user signs in to, so the permission covers http and https sites. It is used for nothing else: no content scripts, no page access, no request interception.
 ```
 
 **nativeMessaging**
@@ -174,11 +194,14 @@ When the user clicks the extension icon, the popup reads the active tab's URL so
 Used only for the popup's "Scan page for media & links" button. When the user clicks it, the extension runs a small script in the active tab (granted temporarily by activeTab) to collect the URLs of downloadable file links and video/audio sources on that page, then lists them so the user can choose which to send to PDM. It never injects scripts automatically or in the background; injection only happens in direct response to the user's click.
 ```
 
-### Data usage disclosures (all boxes UNCHECKED)
+### Data usage disclosures
 - Personally identifiable information — **No**
 - Health information — **No**
 - Financial and payment information — **No**
-- Authentication information — **No**
+- Authentication information — **Yes** (only with the optional sign-in feature turned on: the
+  cookies for the link being downloaded, passed to the PDM desktop app on the same computer so it can
+  fetch that file; never sent to the developer or any third party, never sold, not used for anything
+  else)
 - Personal communications — **No**
 - Location — **No**
 - Web history — **No** (the extension does forward individual download URLs to a local app on the user's request, but it never records or transmits browsing history)
@@ -203,29 +226,75 @@ is the canonical wording:
 ```markdown
 # Perfect Download Manager Extension — Privacy Policy
 
-Effective date: 2026-07-06
+Effective date: 2026-12-07
 
 The Perfect Download Manager Integration extension does not collect, store, transmit, or
 share any personal data with the developer or any third party.
 
-## What we do with data on your device
+## What the extension does with data on your device
 
-- Download URLs, referrers, and suggested filenames are sent from the extension to a local
-  Perfect Download Manager desktop app running on the same computer. This communication
-  happens over Chrome Native Messaging and a per-user Windows named pipe. It never leaves
-  your machine.
-- Your interception preference (whether the browser's own downloads should be intercepted)
-  is stored locally with chrome.storage.local. It is not synced or transmitted anywhere.
+- **Download URLs, referrers, and suggested filenames** are sent from the extension to a
+  local Perfect Download Manager desktop app running on the same computer. This
+  communication happens over Chrome Native Messaging and a per-user Windows named pipe. It
+  never leaves your machine.
+- **Your settings** — the interception toggle, file-type filters, notification and fallback
+  preferences, the chosen theme, and whether the setup page has been shown — are stored
+  locally with `chrome.storage.local`. They are not synced or transmitted anywhere.
+- **The active tab URL** is read only when you click the extension's popup button "Send
+  current tab URL to PDM". This uses Chrome's `activeTab` permission, which grants access
+  only in response to your click.
+- **Your sign-in for a download — optional, and off until you turn it on.** If you turn on
+  "Use my browser sign-in for downloads" in the extension's settings (Chrome then asks you to
+  allow the `cookies` permission and access to the sites you visit), each time a download is
+  handed to PDM the extension also reads the cookies your browser holds for that download's
+  link (and for the address it redirected to), plus your browser's user-agent string, and
+  sends them with the link to the desktop app on the same computer. This is what lets PDM
+  download files that only a signed-in user can get. Cookies are read only for the link being
+  downloaded, never for other sites, never from private (incognito) windows, and never in the
+  background. Turning the option off, or removing the extension's site access in your
+  browser, stops it immediately.
 
-## What we do NOT do
+## What the extension does NOT do
 
-- We do not collect browsing history, form data, cookies, or any account information.
-- We do not use analytics, telemetry, crash reporting, or third-party tracking.
-- We do not sell or share data with anyone.
+- No collection of browsing history, form data, or account information. Cookies are only
+  ever read as described above, and only when you have turned that option on.
+- No analytics, telemetry, crash reporting, or third-party tracking.
+- No selling or sharing of data with anyone.
+- No requests to our servers or to any third party. The extension talks only to the local
+  desktop app.
+
+## Network requests the extension can make
+
+For completeness, the extension does cause two kinds of ordinary browser navigation. Neither
+sends us any data:
+
+- **Falling back to your browser's downloader.** If the desktop app is not installed, or a
+  handoff to it fails, the extension asks your browser to download the file from the same
+  origin server you requested. This is the identical request your browser would have made
+  without the extension.
+- **Opening our website.** The setup page links to
+  [perfectdownloadmanager.com](https://perfectdownloadmanager.com/) so you can install the
+  desktop app. That is a normal page visit that happens only when you click.
+
+## The Perfect Download Manager desktop app
+
+The desktop app itself contacts remote servers only for two purposes, both of which are
+essential to the app's function:
+
+1. **Downloading files** — fetching the file bytes from the origin server you requested. When
+   a download carries your browser sign-in, PDM sends each cookie only to the site it belongs
+   to, as your browser would. While the download is unfinished the cookies are kept encrypted
+   with Windows DPAPI, readable only by your Windows account, so the download can resume; they
+   are deleted when the download completes, is cancelled or is removed. Cookie values are never
+   written to PDM's logs.
+2. **License activation and auto-update checks** — contacting our AWS backend to validate
+   your license key and check for new PDM releases. These requests include only your
+   license key (if any) and a hardware fingerprint derived from your machine. They do not
+   include any browsing history.
 
 ## Questions
 
-Open an issue at https://github.com/vpbgkt/Perfect-Download-Manager/issues.
+Open an issue at [github.com/vpbgkt/Perfect-Download-Manager/issues](https://github.com/vpbgkt/Perfect-Download-Manager/issues).
 ```
 
 ## 5. Distribution

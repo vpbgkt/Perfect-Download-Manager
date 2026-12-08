@@ -11,6 +11,11 @@
 //        { type: "openWelcome" }                         -> { ok }
 //   4. Toolbar badge feedback: a short-lived green "1" (etc.) when a capture succeeds, a red "!"
 //      when it fails, and a PERSISTENT amber "!" while the desktop app is missing.
+//   5. Browser sign-in forwarding (opt-in). When the user has granted the optional "cookies" permission
+//      and site access, every handoff also carries the cookies the browser holds for the link, plus
+//      the browser's User-Agent, so PDM can download files that are only served to a signed-in user
+//      (private cloud-drive files, members areas, self-hosted file portals). This is what IDM's
+//      integration does. See captureSession().
 //
 // ---------------------------------------------------------------------------------------------
 // Why interception happens in downloads.onDeterminingFilename (not onCreated)
@@ -203,6 +208,22 @@ const LEGACY_PING_OK_RE = /invalid_url|no_url|bad_request/i;
 const NEEDS_BROWSER = "needs_browser";
 const NEEDS_BROWSER_MESSAGE =
     "This file needs your browser's session (sign-in or site check), so your browser is downloading it.";
+// The same situation when the user has not let PDM use their sign-in yet: say how to change that.
+const NEEDS_SIGNIN_MESSAGE =
+    "This file needs your browser's session (sign-in), so your browser is downloading it. " +
+    "Click to let PDM use your browser sign-in for files like this.";
+
+// ---- Browser sign-in forwarding ---------------------------------------------
+//
+// Optional permissions (see manifest.json): nothing is read until the user turns this on in the
+// settings or on the setup page. Both are needed: "cookies" for the API, and site access because
+// chrome.cookies only returns cookies for origins the extension has host permission for.
+const SESSION_PERMISSIONS = { permissions: ["cookies"], origins: ["http://*/*", "https://*/*"] };
+const SIGNIN_SETTINGS_PAGE = "options.html#signin";
+// A handoff carries at most this much. The native host refuses messages over 1 MiB, and a real
+// sign-in is a few KB even on the busiest sites.
+const MAX_SESSION_COOKIES = 300;
+const MAX_SESSION_BYTES = 256 * 1024;
 
 // ---- In-memory state (reset whenever Chrome recycles the SW — which is what we want) --------
 const forwardTimestamps = [];
@@ -215,6 +236,9 @@ const selfInitiated = new Set();
 
 // Notification ids that should open the setup page when clicked.
 const setupNotificationIds = new Set();
+
+// Notification ids that should open the sign-in setting when clicked.
+const signinNotificationIds = new Set();
 
 // Serialises nudgeSetup(). Two downloads falling back at the same moment would otherwise both read
 // setupPageSeenAt as 0 before either wrote it, and open two copies of the setup page.
@@ -450,7 +474,7 @@ function flashBadge(text, color) {
     }, BADGE_CLEAR_MS);
 }
 
-async function notify(message, { throttled = false, setup = false } = {}) {
+async function notify(message, { throttled = false, setup = false, signin = false } = {}) {
     const { notifications } = await getSettings();
     if (!notifications) return;
     const now = Date.now();
@@ -465,6 +489,7 @@ async function notify(message, { throttled = false, setup = false } = {}) {
         }, (id) => {
             void chrome.runtime.lastError;
             if (setup && id) setupNotificationIds.add(id);
+            if (signin && id) signinNotificationIds.add(id);
         });
     } catch { /* notifications permission may be denied */ }
 }
@@ -472,6 +497,9 @@ async function notify(message, { throttled = false, setup = false } = {}) {
 chrome.notifications.onClicked.addListener((id) => {
     if (setupNotificationIds.delete(id)) {
         openWelcome(true);
+    }
+    if (signinNotificationIds.delete(id)) {
+        openSigninSettings();
     }
     try { chrome.notifications.clear(id); } catch { /* ignore */ }
 });
@@ -482,6 +510,114 @@ function openWelcome(active = true) {
     try {
         chrome.tabs.create({ url: chrome.runtime.getURL(WELCOME_PAGE), active });
     } catch { /* ignore */ }
+}
+
+// The permission prompt can only be raised from a page the user is interacting with (not from this
+// worker), so the way in is the settings page, scrolled to the sign-in option.
+function openSigninSettings() {
+    try {
+        chrome.tabs.create({ url: chrome.runtime.getURL(SIGNIN_SETTINGS_PAGE), active: true });
+    } catch { /* ignore */ }
+}
+
+// ---- Browser sign-in --------------------------------------------------------
+
+/** True when the user has turned on sign-in forwarding (both optional permissions granted). */
+async function hasSessionAccess() {
+    try {
+        return Boolean(chrome.permissions && await chrome.permissions.contains(SESSION_PERMISSIONS));
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Collects the browser's sign-in for a download: the cookies the browser would send to each of
+ * `urls` (the link, and where it redirected to), plus the browser's User-Agent. Returns null when
+ * there is nothing to send, which is the normal case when the feature is off.
+ *
+ * Mirrors what IDM's integration sends with a download. Two deliberate limits:
+ *   - Never for a private (incognito) window. Its cookies live in a separate store, and handing them
+ *     to a desktop app would outlive the private session.
+ *   - Only cookies for these URLs (chrome.cookies.getAll({ url }) applies the browser's own
+ *     domain/path/secure rules), and PDM re-scopes them per host on every request, so a site's
+ *     sign-in never reaches another host.
+ */
+async function captureSession(urls, incognito) {
+    if (incognito) return null;
+    if (!chrome.cookies || typeof chrome.cookies.getAll !== "function") return null;
+
+    const list = [...new Set((urls || []).filter((u) => typeof u === "string" && /^https?:\/\//i.test(u)))];
+    if (!list.length) return null;
+
+    let origins;
+    try {
+        origins = [...new Set(list.map((u) => new URL(u).origin + "/*"))];
+    } catch {
+        return null;
+    }
+
+    let allowed = false;
+    try {
+        allowed = await chrome.permissions.contains({ permissions: ["cookies"], origins });
+    } catch {
+        allowed = false;
+    }
+    if (!allowed) return null;
+
+    const jar = new Map();
+    let bytes = 0;
+    outer:
+    for (const url of list) {
+        let cookies;
+        try {
+            cookies = await chrome.cookies.getAll({ url });
+        } catch {
+            cookies = [];
+        }
+        for (const c of cookies || []) {
+            if (!c || !c.name) continue;
+            const key = `${c.domain}|${c.path}|${c.name}`;
+            if (jar.has(key)) continue;
+            const size = c.name.length + String(c.value || "").length + String(c.domain || "").length +
+                String(c.path || "").length;
+            if (jar.size >= MAX_SESSION_COOKIES || bytes + size > MAX_SESSION_BYTES) break outer;
+            bytes += size;
+            jar.set(key, {
+                name: c.name,
+                value: String(c.value || ""),
+                domain: String(c.domain || ""),
+                path: c.path || "/",
+                secure: Boolean(c.secure),
+                httpOnly: Boolean(c.httpOnly),
+                hostOnly: Boolean(c.hostOnly),
+                expires: typeof c.expirationDate === "number" ? c.expirationDate : null
+            });
+        }
+    }
+
+    if (!jar.size) return null;
+    const userAgent = typeof navigator !== "undefined" && navigator.userAgent ? navigator.userAgent : "";
+    return { cookies: [...jar.values()], userAgent };
+}
+
+/** Builds the message for the native host, adding the sign-in only when there is one. */
+function buildPayload(url, referrer, filename, session) {
+    const payload = { url, referrer: referrer || "", filename: filename || "" };
+    if (session) {
+        payload.cookies = session.cookies;
+        payload.userAgent = session.userAgent;
+    }
+    return payload;
+}
+
+/** Tells the user a file went back to the browser, and how to change that when it can be. */
+async function notifyNeedsBrowser(options = {}) {
+    if (await hasSessionAccess()) {
+        await notify(NEEDS_BROWSER_MESSAGE, options);
+    } else {
+        await notify(NEEDS_SIGNIN_MESSAGE, { ...options, signin: true });
+    }
 }
 
 /**
@@ -543,7 +679,7 @@ async function nudgeSetupOnce() {
  * explicit click never dead-ends. That is the same contract as auto-interception: the file always
  * arrives, and the install nudge is separate from the download itself.
  */
-async function captureUserInitiated(url, referrer, filename) {
+async function captureUserInitiated(url, referrer, filename, incognito = false) {
     if (!url || !/^https?:\/\//i.test(url)) {
         await notify("That item has no downloadable URL.");
         flashBadge("!", BADGE_RED);
@@ -563,7 +699,8 @@ async function captureUserInitiated(url, referrer, filename) {
         return { ok: false, error: "host_missing", state };
     }
 
-    const result = await sendToPdm({ url, referrer: referrer || "", filename: filename || "" });
+    const session = await captureSession([url], incognito);
+    const result = await sendToPdm(buildPayload(url, referrer, filename, session));
     if (result && result.ok) {
         setHostState(HOST_READY, true, null);
         flashBadge("1", BADGE_GREEN);
@@ -574,7 +711,7 @@ async function captureUserInitiated(url, referrer, filename) {
         setHostState(HOST_READY, true, null);
         if (await restartInBrowser(url)) {
             flashBadge("!", BADGE_AMBER);
-            await notify(NEEDS_BROWSER_MESSAGE);
+            await notifyNeedsBrowser();
             return { ok: true, fallback: "browser" };
         }
     }
@@ -640,7 +777,7 @@ chrome.runtime.onStartup.addListener(() => {
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
     const url = info.linkUrl || info.srcUrl || info.pageUrl;
-    captureUserInitiated(url, tab ? tab.url : "", "");
+    captureUserInitiated(url, tab ? tab.url : "", "", Boolean(tab && tab.incognito));
 });
 
 // ---- Keyboard command -------------------------------------------------------
@@ -649,13 +786,13 @@ chrome.commands.onCommand.addListener(async (command) => {
     if (command !== "send-current-tab") return;
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tab && tab.url) {
-        await captureUserInitiated(tab.url, "", "");
+        await captureUserInitiated(tab.url, "", "", Boolean(tab.incognito));
     }
 });
 
 // ---- Message API (popup / options / welcome) --------------------------------
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     (async () => {
         try {
             if (!msg || typeof msg.type !== "string") {
@@ -682,13 +819,15 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
                     break;
                 }
                 case "sendUrl":
-                    sendResponse(await captureUserInitiated(msg.url, msg.referrer, msg.filename));
+                    sendResponse(await captureUserInitiated(msg.url, msg.referrer, msg.filename,
+                        isIncognitoSender(msg, sender)));
                     break;
                 case "sendBatch": {
                     const items = Array.isArray(msg.items) ? msg.items : [];
+                    const incognito = isIncognitoSender(msg, sender);
                     let sent = 0, failed = 0;
                     for (const it of items) {
-                        const r = await captureUserInitiatedQuiet(it);
+                        const r = await captureUserInitiatedQuiet(it, incognito);
                         if (r && r.ok) sent++; else failed++;
                         // Small spacing so we never trip the app-side burst guard.
                         await new Promise((res) => setTimeout(res, 350));
@@ -701,6 +840,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
                 }
                 case "openWelcome":
                     openWelcome(true);
+                    sendResponse({ ok: true });
+                    break;
+                case "openSigninSettings":
+                    openSigninSettings();
                     sendResponse({ ok: true });
                     break;
                 case "openInstall":
@@ -717,8 +860,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true; // keep the message channel open for the async response
 });
 
+// Extension pages (popup) say whether the tab they act on is in a private window; a content script
+// or tab-bound sender carries it on the sender itself.
+function isIncognitoSender(msg, sender) {
+    return Boolean((msg && msg.incognito === true) || (sender && sender.tab && sender.tab.incognito));
+}
+
 // Batch sends share captureUserInitiated's fallback logic but must not toast per item.
-async function captureUserInitiatedQuiet(item) {
+async function captureUserInitiatedQuiet(item, incognito = false) {
     const url = item && item.url;
     if (!url || !/^https?:\/\//i.test(url)) return { ok: false, error: "invalid_url" };
 
@@ -728,11 +877,8 @@ async function captureUserInitiatedQuiet(item) {
         if (browserFallback && await restartInBrowser(url)) return { ok: true, fallback: "browser" };
         return { ok: false, error: "host_missing" };
     }
-    const r = await sendToPdm({
-        url,
-        referrer: item.referrer || "",
-        filename: item.filename || ""
-    });
+    const session = await captureSession([url], incognito);
+    const r = await sendToPdm(buildPayload(url, item.referrer, item.filename, session));
     if (r && r.error === NEEDS_BROWSER && await restartInBrowser(url)) {
         setHostState(HOST_READY, true, null);
         return { ok: true, fallback: "browser" };
@@ -918,7 +1064,9 @@ async function decideTakeover(item, url) {
  * out a PDM cold start.
  */
 async function handOff(item, url, filename, cancelled) {
-    const result = await sendToPdm({ url, referrer: item.referrer || "", filename });
+    // The link and where it redirected to: a download host often sets its sign-in on the first.
+    const session = await captureSession([item.url, item.finalUrl, url], item.incognito);
+    const result = await sendToPdm(buildPayload(url, item.referrer, filename, session));
 
     if (result && result.ok) {
         setHostState(HOST_READY, true, null);
@@ -948,7 +1096,7 @@ async function handOff(item, url, filename, cancelled) {
         if (await restartInBrowser(url)) {
             eraseDownload(item.id);
             flashBadge("!", BADGE_AMBER);
-            await notify(NEEDS_BROWSER_MESSAGE, { throttled: true });
+            await notifyNeedsBrowser({ throttled: true });
             return;
         }
     }

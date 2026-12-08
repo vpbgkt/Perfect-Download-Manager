@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using PDM.Core.Abstractions;
 using PDM.Core.Downloading;
 using PDM.Core.Models;
+using PDM.Core.Persistence;
 using PDM.Core.Util;
 
 namespace PDM.Infrastructure;
@@ -25,6 +26,9 @@ namespace PDM.Infrastructure;
 ///         resumable state on disk so a later resume continues without loss.</item>
 ///   <item>Removal cancels an in-flight transfer, deletes the sidecar state and part
 ///         file, and (optionally) the finished file.</item>
+///   <item>A download that needs the browser's sign-in keeps its <see cref="BrowserSession"/> in the
+///         <see cref="IBrowserSessionStore"/> (encrypted in the desktop app) under its id, loaded on
+///         demand and deleted once the download completes, is cancelled or is removed.</item>
 /// </list>
 /// </summary>
 public sealed class DownloadManager : IAsyncDisposable
@@ -35,6 +39,11 @@ public sealed class DownloadManager : IAsyncDisposable
     private readonly INotificationService _notifications;
     private readonly Func<DateTime> _clock;
     private readonly ILogger<DownloadManager> _logger;
+    private readonly IBrowserSessionStore _sessionStore;
+
+    // Sessions known for each download: a value of null means "looked it up, this download has none",
+    // so a resume does not hit the (encrypted, on-disk) store every time.
+    private readonly ConcurrentDictionary<Guid, BrowserSession?> _sessions = new();
 
     private readonly ConcurrentDictionary<Guid, ManagedDownload> _downloads = new();
     private readonly ConcurrentDictionary<Guid, RunningEntry> _running = new();
@@ -117,7 +126,8 @@ public sealed class DownloadManager : IAsyncDisposable
         AppSettings settings,
         INotificationService? notifications = null,
         Func<DateTime>? clock = null,
-        ILogger<DownloadManager>? logger = null)
+        ILogger<DownloadManager>? logger = null,
+        IBrowserSessionStore? sessionStore = null)
     {
         _engine = engine ?? throw new ArgumentNullException(nameof(engine));
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
@@ -125,6 +135,7 @@ public sealed class DownloadManager : IAsyncDisposable
         _notifications = notifications ?? NullNotificationService.Instance;
         _clock = clock ?? (() => DateTime.Now);
         _logger = logger ?? NullLogger<DownloadManager>.Instance;
+        _sessionStore = sessionStore ?? new InMemoryBrowserSessionStore();
 
         _schedulerTask = Task.Run(RunSchedulerAsync);
     }
@@ -289,10 +300,11 @@ public sealed class DownloadManager : IAsyncDisposable
     /// <returns>
     /// A tuple of the matched duplicate (or null) and the probe result (or null when the cheap check
     /// matched, or the probe failed). When non-null, the info can be passed to
-    /// <see cref="AddAsync"/> as <c>probedInfo</c>.
+    /// <see cref="AddAsync"/> as <c>probedInfo</c> (together with the same <paramref name="session"/>).
     /// </returns>
     public async Task<(DuplicateInfo? Duplicate, RemoteFileInfo? Info)> InspectForDuplicateAsync(
-        Uri url, string? referrer, string? candidateFileName, CancellationToken cancellationToken = default)
+        Uri url, string? referrer, string? candidateFileName, BrowserSession? session = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(url);
 
@@ -307,7 +319,7 @@ public sealed class DownloadManager : IAsyncDisposable
         RemoteFileInfo info;
         try
         {
-            info = await _engine.InspectAsync(url, referrer, cancellationToken).ConfigureAwait(false);
+            info = await _engine.InspectAsync(url, referrer, session, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -379,6 +391,9 @@ public sealed class DownloadManager : IAsyncDisposable
     /// <paramref name="overwritePolicy"/> overrides the user's default collision policy for this
     /// one download (used by the duplicate prompt's "download a numbered copy" action, which forces
     /// <see cref="OverwritePolicy.Rename"/>).
+    /// <para><paramref name="session"/> is the browser's sign-in from a capture. It is kept (encrypted)
+    /// only when the probe needed it; pass the session the <paramref name="probedInfo"/> was probed
+    /// with.</para>
     /// </summary>
     public async Task<ManagedDownload> AddAsync(
         Uri url,
@@ -391,6 +406,7 @@ public sealed class DownloadManager : IAsyncDisposable
         string? referrer = null,
         OverwritePolicy? overwritePolicy = null,
         RemoteFileInfo? probedInfo = null,
+        BrowserSession? session = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(url);
@@ -406,12 +422,21 @@ public sealed class DownloadManager : IAsyncDisposable
         DownloadState state = probedInfo is not null
             ? await _engine.PrepareFromInfoAsync(
                     url, probedInfo, destDir, fileNameOverride, chosenCategory,
-                    overwritePolicy ?? _settings.OverwritePolicy, allowWebPage, options, referrer, cancellationToken)
+                    overwritePolicy ?? _settings.OverwritePolicy, allowWebPage, options, referrer, session,
+                    cancellationToken)
                 .ConfigureAwait(false)
             : await _engine.PrepareAsync(
                     url, destDir, fileNameOverride, chosenCategory,
-                    overwritePolicy ?? _settings.OverwritePolicy, allowWebPage, options, referrer, cancellationToken)
+                    overwritePolicy ?? _settings.OverwritePolicy, allowWebPage, options, referrer, session,
+                    cancellationToken)
                 .ConfigureAwait(false);
+
+        // Known before the download becomes visible to the scheduler, so its first run has the session.
+        _sessions[state.Id] = state.UsesBrowserSession ? session : null;
+        if (state.UsesBrowserSession && session is not null)
+        {
+            await SaveSessionAsync(state.Id, session).ConfigureAwait(false);
+        }
 
         // Save-for-later parks the download in Paused so the scheduler leaves it alone; the
         // user resumes it manually when they're ready.
@@ -483,11 +508,20 @@ public sealed class DownloadManager : IAsyncDisposable
     /// A running download is paused first so its file handles are released before the swap.
     /// A <see cref="DownloadStatus.Completed"/> download is never modified.
     /// </summary>
+    /// <param name="id">The download to re-link.</param>
+    /// <param name="newUrl">The replacement link.</param>
+    /// <param name="referrer">Optional referrer for the new link.</param>
+    /// <param name="mode">How to apply the change.</param>
+    /// <param name="session">
+    /// A fresh browser sign-in from a capture, or null to use the one the download already has.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the probe.</param>
     public async Task<ChangeUrlResult> ChangeUrlAsync(
         Guid id,
         Uri newUrl,
         string? referrer = null,
         ReplaceUrlMode mode = ReplaceUrlMode.Auto,
+        BrowserSession? session = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(newUrl);
@@ -513,10 +547,12 @@ public sealed class DownloadManager : IAsyncDisposable
         // Probe the candidate URL. A failure here means the link is unusable; report it verbatim so
         // the user can tell an expired link from a typo or a network problem. The in-flight run (if
         // any) is stopped inside ApplyProbedChangeAsync, just before the file is mutated.
+        BrowserSession? probeSession = session ?? await GetSessionAsync(state, cancellationToken).ConfigureAwait(false);
+
         RemoteFileInfo newInfo;
         try
         {
-            newInfo = await _engine.InspectAsync(newUrl, referrer, cancellationToken).ConfigureAwait(false);
+            newInfo = await _engine.InspectAsync(newUrl, referrer, probeSession, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or IOException or TaskCanceledException)
         {
@@ -529,7 +565,7 @@ public sealed class DownloadManager : IAsyncDisposable
                 "The new link points to a web page, not a downloadable file. Use the browser extension to capture the real download link.");
         }
 
-        return await ApplyProbedChangeAsync(managed, newUrl, newInfo, referrer, mode, cancellationToken)
+        return await ApplyProbedChangeAsync(managed, newUrl, newInfo, referrer, mode, probeSession, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -546,6 +582,7 @@ public sealed class DownloadManager : IAsyncDisposable
         RemoteFileInfo newInfo,
         string? referrer,
         ReplaceUrlMode mode,
+        BrowserSession? session,
         CancellationToken cancellationToken)
     {
         await StopIfRunningAsync(managed.Id).ConfigureAwait(false);
@@ -590,6 +627,19 @@ public sealed class DownloadManager : IAsyncDisposable
         state.CompletedUtc = null;
         state.Status = DownloadStatus.Queued;
 
+        // The probe decides whether the new link needs the browser's sign-in. If it does, keep the session
+        // it was probed with (a fresh capture replaces a stale one); if not, drop any old session.
+        state.UsesBrowserSession = DownloadEngine.AdoptSession(session, newInfo);
+        if (state.UsesBrowserSession)
+        {
+            _sessions[managed.Id] = session;
+            await SaveSessionAsync(managed.Id, session!).ConfigureAwait(false);
+        }
+        else
+        {
+            await ForgetSessionAsync(managed.Id).ConfigureAwait(false);
+        }
+
         await _repository.UpsertAsync(state, cancellationToken).ConfigureAwait(false);
         _logger.LogInformation("Changed URL for download {Id} to {Url} ({Outcome})",
             managed.Id, state.SourceUrl, doRestart ? "restart" : assessment.Compatibility.ToString());
@@ -616,8 +666,17 @@ public sealed class DownloadManager : IAsyncDisposable
     /// so progress is preserved when safe and <see cref="RefreshMatch.RestartRequired"/> is returned
     /// (without touching the file) when the content cannot be continued.</para>
     /// </summary>
+    /// <param name="armedId">The download the user asked to refresh.</param>
+    /// <param name="url">The captured URL.</param>
+    /// <param name="referrer">The captured referrer.</param>
+    /// <param name="session">
+    /// The browser sign-in that came with the capture. A refresh is also how an expired sign-in is
+    /// renewed, so a fresh session replaces the stored one when it is the one that reached the file.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the probe.</param>
     public async Task<RefreshCaptureResult> TryRefreshFromCaptureAsync(
-        Guid armedId, Uri url, string? referrer, CancellationToken cancellationToken = default)
+        Guid armedId, Uri url, string? referrer, BrowserSession? session = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(url);
 
@@ -633,10 +692,13 @@ public sealed class DownloadManager : IAsyncDisposable
 
         // Probe the captured URL. A failure or a web page means "this isn't the file" — let the
         // caller run its normal capture path rather than failing the refresh outright.
+        BrowserSession? probeSession =
+            session ?? await GetSessionAsync(managed.State, cancellationToken).ConfigureAwait(false);
+
         RemoteFileInfo info;
         try
         {
-            info = await _engine.InspectAsync(url, referrer, cancellationToken).ConfigureAwait(false);
+            info = await _engine.InspectAsync(url, referrer, probeSession, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or IOException or TaskCanceledException)
         {
@@ -649,7 +711,7 @@ public sealed class DownloadManager : IAsyncDisposable
         }
 
         ChangeUrlResult change = await ApplyProbedChangeAsync(
-            managed, url, info, referrer, ReplaceUrlMode.Auto, cancellationToken).ConfigureAwait(false);
+            managed, url, info, referrer, ReplaceUrlMode.Auto, probeSession, cancellationToken).ConfigureAwait(false);
 
         RefreshMatch match = change.Status switch
         {
@@ -816,6 +878,7 @@ public sealed class DownloadManager : IAsyncDisposable
         managed.State.Status = DownloadStatus.Canceled;
         managed.State.CompletedUtc = DateTimeOffset.UtcNow;
         await _repository.UpsertAsync(managed.State, cancellationToken).ConfigureAwait(false);
+        await ForgetSessionAsync(id).ConfigureAwait(false);
 
         // Only delete files AFTER the in-flight run has fully unwound above, so the worker's file
         // handles are released and the deletion cannot race an active write.
@@ -857,6 +920,8 @@ public sealed class DownloadManager : IAsyncDisposable
 
         managed.State.Status = DownloadStatus.Canceled;
         await _repository.DeleteAsync(id, cancellationToken).ConfigureAwait(false);
+        await ForgetSessionAsync(id).ConfigureAwait(false);
+        _sessions.TryRemove(id, out _);
 
         if (deleteFiles)
         {
@@ -1065,8 +1130,11 @@ public sealed class DownloadManager : IAsyncDisposable
 
         Task task = Task.Run(async () =>
         {
+            BrowserSession? session = null;
             try
             {
+                session = await GetSessionAsync(managed.State, cts.Token).ConfigureAwait(false);
+
                 if (managed.State.BytesDownloaded > 0)
                 {
                     // For a resume, re-resolve the source URL when the stored link may have gone stale,
@@ -1079,7 +1147,7 @@ public sealed class DownloadManager : IAsyncDisposable
                     // link, so it starts transferring immediately. See ShouldRefreshUrlOnResume.
                     if (ShouldRefreshUrlOnResume(managed.State))
                     {
-                        await RefreshEffectiveUrlAsync(managed.State, cts.Token).ConfigureAwait(false);
+                        await RefreshEffectiveUrlAsync(managed.State, session, cts.Token).ConfigureAwait(false);
                     }
 
                     // Pre-split the remaining ranges so the first round starts with full parallelism
@@ -1091,7 +1159,7 @@ public sealed class DownloadManager : IAsyncDisposable
                 // Record the attempt so the next resume can judge how stale the link is.
                 managed.State.LastAttemptUtc = DateTimeOffset.UtcNow;
 
-                await _engine.RunAsync(managed.State, progress, BuildOptions(), _globalLimiter, cts.Token)
+                await _engine.RunAsync(managed.State, progress, BuildOptions(), _globalLimiter, session, cts.Token)
                     .ConfigureAwait(false);
 
                 // Reached only when the transfer succeeded: the stored link is known good, so a later
@@ -1118,6 +1186,7 @@ public sealed class DownloadManager : IAsyncDisposable
             {
                 _running.TryRemove(managed.Id, out _);
                 await _repository.UpsertAsync(managed.State).ConfigureAwait(false);
+                await SettleSessionAfterRunAsync(managed.State, session).ConfigureAwait(false);
                 DownloadChanged?.Invoke(this, new DownloadEventArgs(managed));
                 RaiseNotificationForTerminalState(managed);
                 await RunPostDownloadHookAsync(managed).ConfigureAwait(false);
@@ -1175,7 +1244,8 @@ public sealed class DownloadManager : IAsyncDisposable
         return DateTimeOffset.UtcNow - lastAttempt > ResumeUrlTrustWindow;
     }
 
-    private async Task RefreshEffectiveUrlAsync(DownloadState state, CancellationToken cancellationToken)
+    private async Task RefreshEffectiveUrlAsync(
+        DownloadState state, BrowserSession? session, CancellationToken cancellationToken)
     {
         if (!Uri.TryCreate(state.SourceUrl, UriKind.Absolute, out Uri? source))
         {
@@ -1185,7 +1255,7 @@ public sealed class DownloadManager : IAsyncDisposable
         RemoteFileInfo info;
         try
         {
-            info = await _engine.InspectAsync(source, state.Referrer, cancellationToken).ConfigureAwait(false);
+            info = await _engine.InspectAsync(source, state.Referrer, session, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -1226,6 +1296,17 @@ public sealed class DownloadManager : IAsyncDisposable
         state.ETag = info.ETag;
         state.LastModified = info.LastModified;
 
+        // The probe also tells us whether the sign-in is still what gets the file: if the link now works
+        // without it (the session's cookies were rejected but the plain request was served), run without.
+        if (session is not null)
+        {
+            state.UsesBrowserSession = DownloadEngine.AdoptSession(session, info);
+            if (!state.UsesBrowserSession)
+            {
+                await ForgetSessionAsync(state.Id).ConfigureAwait(false);
+            }
+        }
+
         // Keep the digest in step with the refreshed link. Only overwrite when the fresh probe actually
         // published one, so a server that omits it on the refresh does not discard a digest we already
         // captured for the same (size- and ETag-verified) content.
@@ -1257,6 +1338,86 @@ public sealed class DownloadManager : IAsyncDisposable
             _logger.LogInformation(
                 "Re-segmented resumed download {Id} into {Count} parts to restore parallel speed.",
                 state.Id, replanned.Count);
+        }
+    }
+
+    /// <summary>
+    /// Returns the browser session of <paramref name="state"/>'s download, loading it from the store the
+    /// first time (after a restart the catalog does not say which downloads have one), and brings
+    /// <see cref="DownloadState.UsesBrowserSession"/> in line with what was found.
+    /// </summary>
+    private async Task<BrowserSession?> GetSessionAsync(DownloadState state, CancellationToken cancellationToken)
+    {
+        if (!_sessions.TryGetValue(state.Id, out BrowserSession? session))
+        {
+            try
+            {
+                session = await _sessionStore.LoadAsync(state.Id, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // An unreadable session must not stop the download; it runs without and, if the site
+                // needs a sign-in, fails with a message that says how to refresh it.
+                _logger.LogWarning(ex, "Could not load the browser sign-in for download {Id}.", state.Id);
+                session = null;
+            }
+
+            if (session is { HasCookies: false })
+            {
+                session = null;
+            }
+
+            session = _sessions.GetOrAdd(state.Id, session);
+        }
+
+        state.UsesBrowserSession = session is not null;
+        return session;
+    }
+
+    private async Task SaveSessionAsync(Guid id, BrowserSession session)
+    {
+        try
+        {
+            await _sessionStore.SaveAsync(id, session).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // The session stays in memory, so the download still works until PDM restarts.
+            _logger.LogWarning(ex, "Could not save the browser sign-in for download {Id}.", id);
+        }
+    }
+
+    private async Task ForgetSessionAsync(Guid id)
+    {
+        if (_sessions.TryGetValue(id, out BrowserSession? known) && known is null)
+        {
+            return; // already known to have none: nothing stored to delete
+        }
+
+        _sessions[id] = null;
+        try
+        {
+            await _sessionStore.DeleteAsync(id).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not delete the browser sign-in for download {Id}.", id);
+        }
+    }
+
+    /// <summary>
+    /// After a run: a finished download no longer needs its sign-in, so it is deleted; an unfinished one
+    /// keeps it, with any cookies the server refreshed during the run, for the next resume.
+    /// </summary>
+    private async Task SettleSessionAfterRunAsync(DownloadState state, BrowserSession? session)
+    {
+        if (state.Status == DownloadStatus.Completed)
+        {
+            await ForgetSessionAsync(state.Id).ConfigureAwait(false);
+        }
+        else if (session is not null && state.UsesBrowserSession)
+        {
+            await SaveSessionAsync(state.Id, session).ConfigureAwait(false);
         }
     }
 
