@@ -122,13 +122,17 @@ jobs:
         working-directory: admin-portal
         run: npm ci
 
-      - name: Run admin-portal tests
-        working-directory: admin-portal
-        run: npm test
-
+      # Installed BEFORE the admin-portal tests: several of them import modules from
+      # backend/licensing (e.g. verify-deployment.mjs, the key minter CLI), which resolve their own
+      # dependencies (@aws-sdk/client-dynamodb, ...) from backend/licensing/node_modules. Installing
+      # them afterwards made those tests fail with ERR_MODULE_NOT_FOUND on every run.
       - name: Install backend/licensing dependencies
         working-directory: backend/licensing
         run: npm ci
+
+      - name: Run admin-portal tests
+        working-directory: admin-portal
+        run: npm test
 
       - name: Run backend/licensing tests
         working-directory: backend/licensing

@@ -100,10 +100,17 @@ const oversizedNameArb: fc.Arbitrary<string> = fc
   .array(fc.constantFrom(..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789".split("")), { minLength: 121, maxLength: 150 })
   .map((chars) => chars.join("").slice(0, 130)); // guaranteed > 120 after trim
 
-/** Notes that exceed 1000 chars after normalization (trim only). */
+/**
+ * Notes that exceed 1000 chars after normalization (trim only). Spaces are allowed inside, but the
+ * first and last characters are forced to non-spaces: otherwise a value that starts or ends with
+ * spaces trims back to 1000 or fewer, is (correctly) accepted, and the property fails at random.
+ */
 const oversizedNotesArb: fc.Arbitrary<string> = fc
   .array(fc.constantFrom(..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ".split("")), { minLength: 1001, maxLength: 1100 })
-  .map((chars) => chars.join("").slice(0, 1050)); // guaranteed > 1000 after trim
+  .map((chars) => {
+    const s = chars.join("").slice(0, 1050);
+    return "N" + s.slice(1, -1) + "N"; // same length (>= 1001), and trim() removes nothing
+  });
 
 /** Non-string, non-null value (Req 4.7): a value that is neither a string nor null. */
 const nonStringNonNullArb: fc.Arbitrary<unknown> = fc.oneof(
