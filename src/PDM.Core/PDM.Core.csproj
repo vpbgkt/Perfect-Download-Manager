@@ -21,7 +21,7 @@
       403 Forbidden, while the OS stack (the same family curl/WinINet/IDM use) is accepted. See the
       detailed comment in HttpClientProvider. The handler is only instantiated on Windows.
     -->
-    <PackageReference Include="System.Net.Http.WinHttpHandler" Version="10.0.0" />
+    <PackageReference Include="System.Net.Http.WinHttpHandler" Version="10.0.16" />
   </ItemGroup>
 
 </Project>
