@@ -45,12 +45,6 @@ public sealed partial class LicenseBannerViewModel : ObservableObject, IDisposab
     /// <summary>Second line of the sidebar badge (who the licence belongs to, or what a click does).</summary>
     [ObservableProperty] private string _planCaption = string.Empty;
 
-    /// <summary>Thank-you line shown on the Premium badge (supporter flair).</summary>
-    public const string SupporterThanks = "Thank you for supporting PDM";
-
-    /// <summary>Third line of the Premium badge; bound so the view has no hard-coded copy.</summary>
-    public string SupporterThanksText => SupporterThanks;
-
     /// <summary>True when the plan is a paid, activated license (drives the premium sidebar badge).</summary>
     [ObservableProperty] private bool _isPremiumPlan;
 

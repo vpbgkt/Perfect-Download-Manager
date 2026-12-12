@@ -57,17 +57,15 @@ public sealed class PlanDisplayTests
         Assert.False(banner.IsCommunityPlan);
         Assert.Equal("Premium", banner.PlanName);
         Assert.Equal("Licensed to Alice", banner.PlanCaption);
-        Assert.Equal("Thank you for supporting PDM", banner.SupporterThanksText);
     }
 
     [Fact]
-    public void Premium_WithoutAnOwnerName_StillThanksTheSupporter()
+    public void Premium_WithoutAnOwnerName_SaysPremiumSupporter()
     {
         using var banner = Banner(new LicenseSnapshot(LicenseStatus.Activated, TimeSpan.MaxValue, null, null,
             LicenseEntitlements.Full));
 
         Assert.Equal("Premium supporter", banner.PlanCaption);
-        Assert.Equal("Thank you for supporting PDM", banner.SupporterThanksText);
     }
 
     [Fact]

@@ -24,7 +24,7 @@ namespace PDM.App.Avalonia.Tests;
 
 /// <summary>
 /// The sidebar plan card renders inside its rounded box at the real sidebar width, with the app's own
-/// fonts and styles. A long owner name and the thank-you line used to run past the card's right edge
+/// fonts and styles. A long owner name used to run past the card's right edge
 /// (cut off on a laptop screen) because the text sat in a horizontal StackPanel, which never
 /// constrains its children's width.
 /// </summary>
@@ -59,7 +59,6 @@ public sealed class SidebarPlanCardTests
             List<TextBlock> cardTexts = window.GetVisualDescendants().OfType<TextBlock>()
                 .Where(t => t.IsEffectivelyVisible && t.Text is { Length: > 0 } && CardOf(t) is not null)
                 .Where(t => t.Text!.StartsWith("Licensed to", StringComparison.Ordinal) ||
-                            t.Text!.StartsWith("Thank you", StringComparison.Ordinal) ||
                             t.Text == host.ExpectedCaption)
                 .ToList();
             Assert.NotEmpty(cardTexts);
@@ -73,6 +72,10 @@ public sealed class SidebarPlanCardTests
                 Assert.True(rightEdge!.Value.X <= inside + 0.5,
                     $"\"{text.Text}\" ends at {rightEdge.Value.X:0.#} but the card's content ends at {inside:0.#}.");
             }
+
+            // The Premium card shows the plan and owner only: no thank-you line.
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text is { } s && s.Contains("Thank you", StringComparison.OrdinalIgnoreCase));
 
             // The whole owner name is shown (wrapped, not cut off).
             if (owner is not null)
