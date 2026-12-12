@@ -19,6 +19,18 @@ PDM uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.5.5] - 2026-12-12
+
+### Security
+- Updated `System.Net.Http.WinHttpHandler` (the HTTP stack every download uses) from 10.0.0 to
+  10.0.16 for CVE-2026-133287 / GHSA-8965-ccpx-x224, a .NET information-disclosure vulnerability
+
+### Changed
+- The sidebar's Premium card shows just the plan and the licence owner; the "Thank you for
+  supporting PDM" line is gone
+
+---
+
 ## [1.5.4] - 2026-12-08
 
 ### Fixed
