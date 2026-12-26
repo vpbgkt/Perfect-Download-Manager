@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Send to PDM</title>
+    <meta name="description" content="Send links from your phone to Perfect Download Manager on your PC. Encrypted, so only your PC can read them." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#2563eb" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="manifest" href="/send/manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/send/style.css" />
+    <script type="module" src="/send/app.js"></script>
+</head>
+<body>
+    <main>
+        <header>
+            <img src="/assets/img/logo-48.png" alt="" width="36" height="36" />
+            <h1>Send to PDM</h1>
+        </header>
+
+        <noscript><p class="notice error">This page needs JavaScript to encrypt your links.</p></noscript>
+        <p id="notice" class="notice" role="status" hidden></p>
+
+        <section id="pairing" hidden>
+            <h2>Pairing with your PC…</h2>
+            <p>Keep PDM open on your PC.</p>
+        </section>
+
+        <section id="unpaired" hidden>
+            <h2>Pair this phone with your PC</h2>
+            <ol>
+                <li>On your PC, open PDM.</li>
+                <li>Choose <strong>More</strong>, <strong>Send links from phone</strong>, then <strong>Pair a phone</strong>.</li>
+                <li>Scan the code with your phone's camera and open the link.</li>
+            </ol>
+            <p class="hint">Don't have PDM yet? <a href="/#download">Get it for Windows</a>.</p>
+        </section>
+
+        <section id="sender" hidden>
+            <form id="form" novalidate>
+                <label for="link">Link</label>
+                <div class="row">
+                    <input id="link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" />
+                    <button id="paste" type="button" class="quiet">Paste</button>
+                </div>
+
+                <div class="row split">
+                    <div>
+                        <label for="pc">Send to</label>
+                        <select id="pc"></select>
+                    </div>
+                    <div>
+                        <label for="expiry">Expires after</label>
+                        <select id="expiry"></select>
+                    </div>
+                </div>
+
+                <button id="send" type="submit">Send</button>
+            </form>
+
+            <p id="install" class="card" hidden>
+                <span>Send from any app: add PDM to your Share menu.</span>
+                <button id="install-button" type="button" class="quiet">Add</button>
+            </p>
+
+            <details id="iphone" class="card" hidden>
+                <summary>Send from the Share menu on iPhone</summary>
+                <ol>
+                    <li>In the <strong>Shortcuts</strong> app, create a shortcut and turn on <strong>Show in Share Sheet</strong> for URLs.</li>
+                    <li>Add <strong>URL Encode</strong> with the Shortcut Input.</li>
+                    <li>Add <strong>Open URLs</strong> with this address, followed by the encoded text:<br />
+                        <code>https://perfectdownloadmanager.com/send/#share=</code></li>
+                </ol>
+                <p class="hint">Safari forgets this pairing if you don't open this page for a week. If that happens, scan the code again.</p>
+            </details>
+
+            <div id="history" hidden>
+                <div class="row heading">
+                    <h2>Recent</h2>
+                    <button id="clear" type="button" class="quiet small">Clear</button>
+                </div>
+                <ul id="links"></ul>
+            </div>
+        </section>
+
+        <section id="pcs-section" hidden>
+            <h2>Paired PCs</h2>
+            <ul id="pcs"></ul>
+        </section>
+
+        <footer>
+            Links are encrypted on this phone. Only your PC can read them. <a href="/privacy">Privacy</a>
+        </footer>
+    </main>
+
+    <template id="link-item">
+        <li>
+            <div class="grow">
+                <span class="url"></span>
+                <span class="state"></span>
+            </div>
+            <button type="button" class="quiet small again" hidden>Send again</button>
+        </li>
+    </template>
+    <template id="pc-item">
+        <li>
+            <span class="grow name"></span>
+            <button type="button" class="quiet small remove">Remove</button>
+        </li>
+    </template>
+</body>
+</html>

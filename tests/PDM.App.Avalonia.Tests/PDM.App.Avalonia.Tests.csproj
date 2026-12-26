@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="..\PDM.PhoneLinks.Tests\Fakes.cs" Link="PhoneLinkFakes.cs" />
   </ItemGroup>
 
   <ItemGroup>

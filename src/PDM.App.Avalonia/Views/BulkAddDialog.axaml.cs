@@ -13,6 +13,15 @@ public partial class BulkAddDialog : Window
         Opened += (_, _) => UrlsBox.Focus();
     }
 
+    /// <param name="downloadsRoot">The main download folder, which files are sorted into by type.</param>
+    public BulkAddDialog(string downloadsRoot) : this()
+    {
+        SaveLocation.SetSortedDefault(downloadsRoot);
+    }
+
+    /// <summary>The folder the user picked for all of these downloads, or null when they left the default.</summary>
+    public string? ChosenFolder => SaveLocation.ChosenFolder;
+
     /// <summary>The set of well-formed http/https URLs the user submitted.</summary>
     public IReadOnlyList<Uri> Urls { get; private set; } = Array.Empty<Uri>();
 

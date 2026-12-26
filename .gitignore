@@ -107,3 +107,6 @@ temp_read.txt
 third-party/7-zip/7z.exe
 third-party/7-zip/7z.dll
 third-party/7-zip/License.txt
+
+# Cloudflare local state
+.wrangler/

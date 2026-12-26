@@ -1,0 +1,7 @@
+{
+  "name": "pdm-relay",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test \"tests/*.test.js\"" },
+  "devDependencies": { "wrangler": "^4.60.0" }
+}

@@ -5,12 +5,17 @@ using Avalonia.Interactivity;
 namespace PDM.App.Avalonia.Views;
 
 /// <summary>
-/// Minimal "add a download" dialog: a single URL field. Returns the entered URL (trimmed) via
-/// <see cref="Window.ShowDialog{T}"/>, or null when cancelled. The richer add options (folder,
-/// bulk) are layered on in later steps.
+/// "Add a download" dialog: the URL and where to save it. Returns the entered URL (trimmed) via
+/// <see cref="Window.ShowDialog{T}"/>, or null when cancelled; read <see cref="ChosenFolder"/> after it.
 /// </summary>
 public partial class AddDownloadDialog : Window
 {
+    /// <param name="downloadsRoot">The main download folder, which files are sorted into by type.</param>
+    public AddDownloadDialog(string downloadsRoot) : this()
+    {
+        SaveLocation.SetSortedDefault(downloadsRoot);
+    }
+
     public AddDownloadDialog()
     {
         InitializeComponent();
@@ -23,7 +28,7 @@ public partial class AddDownloadDialog : Window
     /// Useful for "Download Again" flow where the URL is already known.
     /// Skips clipboard detection when a URL is provided.
     /// </summary>
-    public AddDownloadDialog(string initialUrl) : this()
+    public AddDownloadDialog(string downloadsRoot, string initialUrl) : this(downloadsRoot)
     {
         // Set URL before the window opens to avoid clipboard override
         UrlBox.Text = initialUrl;
@@ -35,6 +40,9 @@ public partial class AddDownloadDialog : Window
             UrlBox.SelectAll();
         };
     }
+
+    /// <summary>The folder the user picked for this download, or null when they left the default.</summary>
+    public string? ChosenFolder => SaveLocation.ChosenFolder;
 
     private async void OnOpened(object? sender, EventArgs e)
     {

@@ -9,6 +9,7 @@ using PDM.Core.Persistence;
 using PDM.Core.Util;
 using PDM.Infrastructure;
 using PDM.Licensing;
+using PDM.PhoneLinks;
 using PDM.Platform;
 using PDM.Updater;
 
@@ -31,8 +32,10 @@ public sealed class AppHost : IAppHost, IAsyncDisposable
         LicenseService licenseService,
         LicenseSnapshot licenseSnapshot,
         ILoggerFactory loggerFactory,
-        IArchiveExtractor archiveExtractor)
+        IArchiveExtractor archiveExtractor,
+        PhoneLinkService? phoneLinks)
     {
+        PhoneLinks = phoneLinks;
         Settings = settings;
         SettingsStore = settingsStore;
         HttpClientProvider = httpClientProvider;
@@ -44,6 +47,12 @@ public sealed class AppHost : IAppHost, IAsyncDisposable
         LoggerFactory = loggerFactory;
         ArchiveExtractor = archiveExtractor;
     }
+
+    /// <summary>
+    /// Links sent from paired phones, or null on a head without encrypted storage for their keys. Built
+    /// here but not started: the head starts it once it can show what arrives.
+    /// </summary>
+    public PhoneLinkService? PhoneLinks { get; }
 
     /// <summary>Extracts downloaded archives via the bundled 7-Zip engine (see <see cref="IArchiveExtractor"/>).</summary>
     public IArchiveExtractor ArchiveExtractor { get; }
@@ -283,8 +292,12 @@ public sealed class AppHost : IAppHost, IAsyncDisposable
 
         startupLogger.LogInformation("Startup complete. License status: {Status}", license.Status);
 
+        PhoneLinkService? phoneLinks = secretStore is null
+            ? null
+            : new PhoneLinkService(secretStore, loggerFactory.CreateLogger("PDM.PhoneLinks"), proxy);
+
         return new AppHost(settings, settingsStore, httpProvider, repo, manager,
-            notifications, licenseService, license, loggerFactory, archiveExtractor);
+            notifications, licenseService, license, loggerFactory, archiveExtractor, phoneLinks);
     }
 
     /// <summary>
@@ -356,6 +369,11 @@ public sealed class AppHost : IAppHost, IAsyncDisposable
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
+        if (PhoneLinks is not null)
+        {
+            await PhoneLinks.DisposeAsync().ConfigureAwait(false);
+        }
+
         await DownloadManager.DisposeAsync().ConfigureAwait(false);
         (Notifications as IDisposable)?.Dispose();
         HttpClientProvider.Dispose();

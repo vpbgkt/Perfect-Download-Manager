@@ -1,0 +1,22 @@
+{
+  "id": "/send/",
+  "name": "Send to PDM",
+  "short_name": "PDM",
+  "description": "Send links from your phone to Perfect Download Manager on your PC.",
+  "start_url": "/send/",
+  "scope": "/send/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "icons": [
+    { "src": "/send/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/send/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/send/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "/send/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  }
+}

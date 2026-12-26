@@ -18,7 +18,7 @@ public sealed class CapturePromptTests
     [AvaloniaFact]
     public async Task NewDownloadPrompt_opens_unowned_and_pinned_and_returns_the_choice()
     {
-        var dialog = new NewDownloadDialog(new Uri("https://example.com/setup.exe"), "setup.exe");
+        var dialog = new NewDownloadDialog(new Uri("https://example.com/setup.exe"), "setup.exe", @"C:\Downloads\Programs");
 
         Task<NewDownloadChoice> result = new AttentionPin(dialog).ShowUnownedAsync(() => dialog.Choice);
 
@@ -36,7 +36,7 @@ public sealed class CapturePromptTests
     [AvaloniaFact]
     public async Task NewDownloadPrompt_closed_without_a_button_counts_as_cancel()
     {
-        var dialog = new NewDownloadDialog(new Uri("https://example.com/setup.exe"), "setup.exe");
+        var dialog = new NewDownloadDialog(new Uri("https://example.com/setup.exe"), "setup.exe", @"C:\Downloads\Programs");
         Task<NewDownloadChoice> result = new AttentionPin(dialog).ShowUnownedAsync(() => dialog.Choice);
 
         dialog.Close();

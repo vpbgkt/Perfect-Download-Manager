@@ -24,6 +24,11 @@ public enum DuplicateChoice
 /// <param name="Secondary">Label for the secondary action.</param>
 public sealed record DuplicatePromptCopy(string Title, string Message, string Primary, string Secondary);
 
+/// <summary>The user's answer to the duplicate prompt.</summary>
+/// <param name="Choice">The button they pressed.</param>
+/// <param name="NewCopyFolder">The folder they picked for a new copy, or null for the default.</param>
+public sealed record DuplicateAnswer(DuplicateChoice Choice, string? NewCopyFolder = null);
+
 /// <summary>
 /// Presents the duplicate-download prompt and returns the user's choice. Implemented by the UI head
 /// (a modal window on the desktop) so the shared decision/action logic in <see cref="DuplicatePrompt"/>
@@ -36,7 +41,9 @@ public interface IDuplicatePromptView
     /// the UI head can present a non-blocking modal (WPF wraps its synchronous dialog in a completed
     /// task; Avalonia awaits <c>Window.ShowDialog</c>).
     /// </summary>
-    Task<DuplicateChoice> ShowAsync(DuplicatePromptCopy copy);
+    /// <param name="copy">The wording and button labels.</param>
+    /// <param name="newCopyFolder">Where a new copy goes unless the user picks another folder.</param>
+    Task<DuplicateAnswer> ShowAsync(DuplicatePromptCopy copy, string newCopyFolder);
 }
 
 /// <summary>
@@ -95,6 +102,7 @@ public static class DuplicatePrompt
     /// <param name="probedInfo">Probe reused for a "download again / start new" add, to avoid re-probing.</param>
     /// <param name="reveal">Callback to reveal an existing download (row select / bring to front).</param>
     /// <param name="session">The browser sign-in from the capture, carried onto a newly-created copy.</param>
+    /// <param name="directory">The folder already chosen for a new copy, or null for the default one.</param>
     public static async Task HandleAsync(
         IDuplicatePromptView view,
         DownloadManager manager,
@@ -103,12 +111,16 @@ public static class DuplicatePrompt
         string? referrer,
         RemoteFileInfo? probedInfo,
         Action<Guid>? reveal,
-        BrowserSession? session = null)
+        BrowserSession? session = null,
+        string? directory = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(dup);
 
-        DuplicateChoice choice = await view.ShowAsync(DescribeFor(dup)).ConfigureAwait(false);
+        (DuplicateChoice choice, string? picked) = await view
+            .ShowAsync(DescribeFor(dup), directory ?? manager.ResolveDefaultFolder(uri, null, probedInfo))
+            .ConfigureAwait(false);
+        directory = picked ?? directory;
         if (choice == DuplicateChoice.Cancel)
         {
             return;
@@ -122,7 +134,7 @@ public static class DuplicatePrompt
             case DuplicateKind.AlreadyDownloaded:
                 if (primary)
                 {
-                    await AddNumberedCopyAsync(manager, uri, referrer, probedInfo, session).ConfigureAwait(false);
+                    await AddNumberedCopyAsync(manager, uri, referrer, probedInfo, session, directory).ConfigureAwait(false);
                 }
                 else
                 {
@@ -137,14 +149,14 @@ public static class DuplicatePrompt
                 }
                 else
                 {
-                    await AddNumberedCopyAsync(manager, uri, referrer, probedInfo, session).ConfigureAwait(false);
+                    await AddNumberedCopyAsync(manager, uri, referrer, probedInfo, session, directory).ConfigureAwait(false);
                 }
                 break;
 
             case DuplicateKind.InProgress:
                 if (primary)
                 {
-                    await AddNumberedCopyAsync(manager, uri, referrer, probedInfo, session).ConfigureAwait(false);
+                    await AddNumberedCopyAsync(manager, uri, referrer, probedInfo, session, directory).ConfigureAwait(false);
                 }
                 else
                 {
@@ -165,8 +177,9 @@ public static class DuplicatePrompt
     /// Reuses <paramref name="probedInfo"/> when available so no extra probe is performed.
     /// </summary>
     private static Task AddNumberedCopyAsync(
-        DownloadManager manager, Uri uri, string? referrer, RemoteFileInfo? probedInfo, BrowserSession? session) =>
-        manager.AddAsync(uri, referrer: referrer, startImmediately: true,
+        DownloadManager manager, Uri uri, string? referrer, RemoteFileInfo? probedInfo, BrowserSession? session,
+        string? directory) =>
+        manager.AddAsync(uri, directory, referrer: referrer, startImmediately: true,
             overwritePolicy: OverwritePolicy.Rename, probedInfo: probedInfo, session: session);
 
     private static void OpenFile(string path)

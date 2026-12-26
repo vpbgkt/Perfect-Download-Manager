@@ -114,6 +114,18 @@ public sealed class AppSettings
     public bool ConfirmBrowserDownloads { get; set; } = true;
 
     /// <summary>
+    /// When true, a page link sent from a paired phone waits in a list until the user opens it. When
+    /// false (the default) it opens in the browser as it arrives.
+    /// </summary>
+    public bool AskBeforeOpeningPhoneLinks { get; set; }
+
+    /// <summary>
+    /// When true, PDM starts with Windows (in the notification area) and stays there when its window is
+    /// closed, so links from a phone arrive at any time.
+    /// </summary>
+    public bool KeepRunning { get; set; }
+
+    /// <summary>
     /// Optional command (executable path) invoked after a download completes; the command
     /// is called with the destination path as the sole argument. Common uses: virus scan,
     /// checksum verification, custom processing. Null disables the hook.

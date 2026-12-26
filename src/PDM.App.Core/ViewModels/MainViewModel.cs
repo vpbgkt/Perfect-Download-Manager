@@ -572,6 +572,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             return new AddOutcome(AddResult.Failed, uri, ErrorMessage: ex.Message);
         }
+        catch (UnauthorizedAccessException)
+        {
+            return new AddOutcome(AddResult.Failed, uri,
+                ErrorMessage: "Windows does not let PDM save in that folder. Choose another one.");
+        }
     }
 
     /// <inheritdoc />

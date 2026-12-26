@@ -1,11 +1,13 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:PDM.App.Avalonia.Views"
         x:Class="PDM.App.Avalonia.Views.DuplicatePromptDialog"
         Width="460" SizeToContent="Height"
         CanResize="False" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
     <StackPanel Margin="20" Spacing="16">
         <TextBlock x:Name="MessageText" TextWrapping="Wrap" />
+        <views:SaveLocationPicker x:Name="SaveLocation" Label="Save a new copy to" IsVisible="False" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button x:Name="CancelButton" Content="Cancel" MinWidth="90" Click="OnCancel" IsCancel="True" />
             <Button x:Name="SecondaryButton" MinWidth="120" Click="OnSecondary" />

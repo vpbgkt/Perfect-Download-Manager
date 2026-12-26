@@ -391,13 +391,18 @@ public partial class MainWindow : Window
     private void OnToggleSidebar(object? sender, RoutedEventArgs e) =>
         Sidebar.Width = SidebarToggle.IsChecked == true ? SidebarCollapsedWidth : SidebarExpandedWidth;
 
+    /// <summary>The main download folder, shown as the default place to save in the add dialogs.</summary>
+    private static string DownloadsRoot =>
+        (App.Host?.Settings ?? new AppSettings()).DefaultDownloadDirectory;
+
     /// <summary>Opens the Add dialog and runs the add flow (duplicate detection + web-page guard).</summary>
     private async void OnAddDownload(object? sender, RoutedEventArgs e)
     {
-        string? url = await new AddDownloadDialog().ShowDialog<string?>(this).ConfigureAwait(true);
+        var dialog = new AddDownloadDialog(DownloadsRoot);
+        string? url = await dialog.ShowDialog<string?>(this).ConfigureAwait(true);
         if (!string.IsNullOrWhiteSpace(url))
         {
-            await AddOneAsync(url).ConfigureAwait(true);
+            await AddOneAsync(url, dialog.ChosenFolder).ConfigureAwait(true);
         }
     }
 
@@ -405,7 +410,9 @@ public partial class MainWindow : Window
     /// Adds a single URL, mirroring the WPF head: resolve duplicates once (reusing the probe), prompt
     /// on a match, and offer to download anyway when the link looks like a web page.
     /// </summary>
-    private async Task AddOneAsync(string url)
+    /// <param name="url">The link to add.</param>
+    /// <param name="directory">The folder the user picked, or null for the folder of its file type.</param>
+    private async Task AddOneAsync(string url, string? directory)
     {
         AppHost? host = App.Host;
 
@@ -422,7 +429,8 @@ public partial class MainWindow : Window
             {
                 await DuplicatePrompt.HandleAsync(
                     new AvaloniaDuplicatePromptView(this), host.DownloadManager, dup, parsed,
-                    referrer: null, info, reveal: id => _viewModel.RevealExisting(id)).ConfigureAwait(true);
+                    referrer: null, info, reveal: id => _viewModel.RevealExisting(id),
+                    directory: directory).ConfigureAwait(true);
                 return;
             }
 
@@ -433,7 +441,7 @@ public partial class MainWindow : Window
         bool wasAtCapacity = IsAtFreePlanCapacity();
 
         MainViewModel.AddOutcome outcome =
-            await _viewModel.AddDownloadAsync(url, probedInfo: probed).ConfigureAwait(true);
+            await _viewModel.AddDownloadAsync(url, directory, probedInfo: probed).ConfigureAwait(true);
 
         switch (outcome.Result)
         {
@@ -454,7 +462,7 @@ public partial class MainWindow : Window
                 {
                     bool wasAtCapacityWeb = IsAtFreePlanCapacity();
                     MainViewModel.AddOutcome pageOutcome =
-                        await _viewModel.AddDownloadAsync(url, allowWebPage: true).ConfigureAwait(true);
+                        await _viewModel.AddDownloadAsync(url, directory, allowWebPage: true).ConfigureAwait(true);
                     if (pageOutcome.Result == MainViewModel.AddResult.Ok)
                     {
                         NotifyFreePlanLimitsOnAdd(wasAtCapacityWeb);
@@ -544,7 +552,7 @@ public partial class MainWindow : Window
         }
 
         // Show the Add Download dialog with the URL pre-filled
-        var dialog = new AddDownloadDialog(url);
+        var dialog = new AddDownloadDialog(DownloadsRoot, url);
         string? enteredUrl = await dialog.ShowDialog<string?>(this).ConfigureAwait(true);
         if (enteredUrl is null)
         {
@@ -552,7 +560,7 @@ public partial class MainWindow : Window
         }
 
         // Use the standard add flow which handles duplicates, web page detection, etc.
-        await AddOneAsync(enteredUrl).ConfigureAwait(true);
+        await AddOneAsync(enteredUrl, dialog.ChosenFolder).ConfigureAwait(true);
     }
 
     /// <summary>
@@ -635,7 +643,7 @@ public partial class MainWindow : Window
     /// <summary>Opens the bulk-add dialog and queues every valid URL the user pasted.</summary>
     private async void OnBulkAdd(object? sender, RoutedEventArgs e)
     {
-        var dialog = new BulkAddDialog();
+        var dialog = new BulkAddDialog(DownloadsRoot);
         bool ok = await dialog.ShowDialog<bool>(this).ConfigureAwait(true);
         if (!ok || dialog.Urls.Count == 0)
         {
@@ -648,7 +656,7 @@ public partial class MainWindow : Window
         foreach (Uri url in dialog.Urls)
         {
             MainViewModel.AddOutcome outcome =
-                await _viewModel.AddDownloadAsync(url.ToString()).ConfigureAwait(true);
+                await _viewModel.AddDownloadAsync(url.ToString(), dialog.ChosenFolder).ConfigureAwait(true);
             if (outcome.Result != MainViewModel.AddResult.Ok)
             {
                 failed++;
@@ -786,6 +794,15 @@ public partial class MainWindow : Window
             new PDM.Platform.Windows.WindowsNativeHostInstaller(),
             new PDM.Platform.Windows.WindowsBrowserDetector());
         return new BrowserSetupWindow(vm).ShowDialog(this);
+    }
+
+    /// <summary>Pairing a phone, and the phones already paired.</summary>
+    private void OnPhoneLinks(object? sender, RoutedEventArgs e)
+    {
+        if (App.Host is { PhoneLinks: { } phoneLinks } host)
+        {
+            _ = new PhoneLinksWindow(phoneLinks, host.Settings, host.SettingsStore).ShowDialog(this);
+        }
     }
 
     /// <summary>Sidebar "add the browser extension" card. Same destination as the ⋯ menu item.</summary>

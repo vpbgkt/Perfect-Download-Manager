@@ -39,12 +39,13 @@ public partial class App : Application
     private SingleInstance? _singleInstance;
     private PopupManager? _popupManager;
     private BrowserCaptureService? _capture;
+    private PhoneLinkHandler? _phoneLinks;
     private TrayIcon? _trayIcon;
 
     private IClassicDesktopStyleApplicationLifetime? _desktop;
     private Func<MainWindow>? _createMainWindow;
     private MainWindow? _mainWindow;
-    private ShutdownMode _normalShutdownMode;
+    private ShutdownMode _closeWithWindow;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -131,7 +132,8 @@ public partial class App : Application
                 Icon = new WindowIcon(AssetLoader.Open(IconUri))
             };
             _mainWindow = CreateMainWindow();
-            _normalShutdownMode = desktop.ShutdownMode;
+            _closeWithWindow = desktop.ShutdownMode;
+            RefreshKeepRunning();
 
             if (startInBackground)
             {
@@ -142,11 +144,19 @@ public partial class App : Application
             else
             {
                 desktop.MainWindow = _mainWindow;
+                desktop.ShutdownMode = NormalShutdownMode;
             }
 
             // "Show existing" on a captured duplicate opens that download's popup, not the dashboard.
-            _capture = new BrowserCaptureService(Host, notifier, revealDownload: mainViewModel.RevealExisting);
+            var prompts = new DownloadPrompts(Host, notifier, revealDownload: mainViewModel.RevealExisting);
+            _capture = new BrowserCaptureService(Host, notifier, prompts);
             _capture.Start();
+
+            if (Host.PhoneLinks is { } phoneLinks)
+            {
+                _phoneLinks = new PhoneLinkHandler(Host, phoneLinks, prompts);
+                _phoneLinks.Start();
+            }
 
             if (updateOutcome is not null)
             {
@@ -160,6 +170,7 @@ public partial class App : Application
             {
                 _trayIcon?.Dispose();
                 _capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                _phoneLinks?.Dispose();
                 _popupManager?.Dispose();
                 mainViewModel.Dispose();
                 Host?.DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -209,6 +220,31 @@ public partial class App : Application
 
         return popupManager;
     }
+
+    /// <summary>What closing the main window does: end PDM, or leave it in the notification area.</summary>
+    private ShutdownMode NormalShutdownMode =>
+        Host?.Settings.KeepRunning == true ? ShutdownMode.OnExplicitShutdown : _closeWithWindow;
+
+    /// <summary>
+    /// Applies <see cref="PDM.Core.Models.AppSettings.KeepRunning"/>: at startup (which also corrects the
+    /// startup entry after PDM moved to another folder) and when the user changes it.
+    /// </summary>
+    public void RefreshKeepRunning()
+    {
+        if (_desktop is null || Host is null)
+        {
+            return;
+        }
+
+        StartupRegistration.Set(Host.Settings.KeepRunning, BackgroundArgument);
+        if (_desktop.MainWindow is not null)
+        {
+            _desktop.ShutdownMode = NormalShutdownMode;
+        }
+    }
+
+    /// <summary>Shows the links from a phone that still wait for the user.</summary>
+    public void ShowPhoneInbox() => _phoneLinks?.ShowList();
 
     /// <summary>Builds the notification-area icon with Open/Exit; clicking it surfaces the window.</summary>
     private TrayIcon BuildTrayIcon(IClassicDesktopStyleApplicationLifetime desktop)
@@ -267,7 +303,7 @@ public partial class App : Application
             // normally), or a replacement for a main window the user closed.
             if (_desktop.MainWindow is null)
             {
-                _desktop.ShutdownMode = _normalShutdownMode;
+                _desktop.ShutdownMode = NormalShutdownMode;
             }
 
             _desktop.MainWindow = window;

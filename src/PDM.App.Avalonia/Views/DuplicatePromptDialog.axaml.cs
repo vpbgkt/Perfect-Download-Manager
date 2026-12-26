@@ -17,13 +17,26 @@ public partial class DuplicatePromptDialog : Window
         InitializeComponent();
     }
 
-    public DuplicatePromptDialog(DuplicatePromptCopy copy) : this()
+    /// <param name="copy">The wording and button labels.</param>
+    /// <param name="newCopyFolder">
+    /// Where a new copy goes unless the user picks another folder; null hides the choice.
+    /// </param>
+    public DuplicatePromptDialog(DuplicatePromptCopy copy, string? newCopyFolder = null) : this()
     {
+        if (newCopyFolder is not null)
+        {
+            SaveLocation.SetDefaultFolder(newCopyFolder);
+            SaveLocation.IsVisible = true;
+        }
+
         Title = copy.Title;
         MessageText.Text = copy.Message;
         PrimaryButton.Content = copy.Primary;
         SecondaryButton.Content = copy.Secondary;
     }
+
+    /// <summary>The folder the user picked for a new copy, or null when they left the default.</summary>
+    public string? ChosenFolder => SaveLocation.ChosenFolder;
 
     /// <summary>The button the user pressed; <see cref="DuplicateChoice.Cancel"/> if the window was closed any other way.</summary>
     public DuplicateChoice Choice { get; private set; } = DuplicateChoice.Cancel;

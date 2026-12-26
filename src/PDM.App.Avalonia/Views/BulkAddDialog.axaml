@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:PDM.App.Avalonia.Views"
         x:Class="PDM.App.Avalonia.Views.BulkAddDialog"
         Title="Add multiple downloads"
         Width="560" Height="440"
@@ -15,6 +16,8 @@
             <Button Content="Cancel" MinWidth="90" Click="OnCancel" IsCancel="True" />
             <Button Content="Add" MinWidth="90" Click="OnOk" IsDefault="True" Classes="brand" />
         </StackPanel>
+
+        <views:SaveLocationPicker x:Name="SaveLocation" DockPanel.Dock="Bottom" Margin="0,10,0,0" />
 
         <TextBox x:Name="UrlsBox" AcceptsReturn="True" TextWrapping="NoWrap"
                  VerticalContentAlignment="Top"

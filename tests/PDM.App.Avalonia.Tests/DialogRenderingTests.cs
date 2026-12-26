@@ -161,7 +161,7 @@ public sealed class DialogRenderingTests
     [AvaloniaFact]
     public void NewDownloadDialog_opens_with_file_name()
     {
-        var dialog = new NewDownloadDialog(new Uri("https://example.com/installer.zip"), "installer.zip");
+        var dialog = new NewDownloadDialog(new Uri("https://example.com/installer.zip"), "installer.zip", @"C:\Downloads\Compressed");
         dialog.Show();
 
         Assert.True(dialog.IsVisible);

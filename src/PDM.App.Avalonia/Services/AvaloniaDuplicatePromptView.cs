@@ -23,12 +23,17 @@ public sealed class AvaloniaDuplicatePromptView : IDuplicatePromptView
     }
 
     /// <inheritdoc />
-    public Task<DuplicateChoice> ShowAsync(DuplicatePromptCopy copy)
+    public async Task<DuplicateAnswer> ShowAsync(DuplicatePromptCopy copy, string newCopyFolder)
     {
         ArgumentNullException.ThrowIfNull(copy);
-        var dialog = new DuplicatePromptDialog(copy);
-        return _owner is null
-            ? new AttentionPin(dialog).ShowUnownedAsync(() => dialog.Choice)
-            : dialog.ShowDialog<DuplicateChoice>(_owner);
+        var dialog = new DuplicatePromptDialog(copy, newCopyFolder);
+        if (_owner is null)
+        {
+            return await new AttentionPin(dialog)
+                .ShowUnownedAsync(() => new DuplicateAnswer(dialog.Choice, dialog.ChosenFolder)).ConfigureAwait(true);
+        }
+
+        DuplicateChoice choice = await dialog.ShowDialog<DuplicateChoice>(_owner).ConfigureAwait(true);
+        return new DuplicateAnswer(choice, dialog.ChosenFolder);
     }
 }

@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:PDM.App.Avalonia.Views"
         x:Class="PDM.App.Avalonia.Views.AddDownloadDialog"
         Title="Add download"
         Width="540" SizeToContent="Height"
@@ -30,6 +31,8 @@
             <TextBlock Classes="caption"
                        Text="Tip: copy a link and it will be filled in automatically." />
         </StackPanel>
+
+        <views:SaveLocationPicker x:Name="SaveLocation" />
 
         <!-- Actions -->
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">

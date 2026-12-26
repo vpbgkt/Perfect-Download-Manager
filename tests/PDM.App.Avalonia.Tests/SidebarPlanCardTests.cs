@@ -1,9 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
-using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging;
@@ -52,7 +50,7 @@ public sealed class SidebarPlanCardTests
                 Width = 1280,
                 Height = 720
             };
-            ApplyAppTheme(window);
+            UiSnapshot.ApplyAppTheme(window);
             window.Show();
             Dispatcher.UIThread.RunJobs();
 
@@ -83,7 +81,7 @@ public sealed class SidebarPlanCardTests
                 Assert.Contains(cardTexts, t => t.Text == $"Licensed to {owner}" && t.TextTrimming == TextTrimming.None);
             }
 
-            SaveSnapshot(window, $"sidebar-{status}.png");
+            UiSnapshot.Save(window, $"sidebar-{status}");
             window.Close();
         }
         finally
@@ -95,36 +93,6 @@ public sealed class SidebarPlanCardTests
     /// <summary>The rounded plan card: the nearest Border with a corner radius around the text.</summary>
     private static Border? CardOf(TextBlock text) =>
         text.GetVisualAncestors().OfType<Border>().FirstOrDefault(b => b.CornerRadius.TopLeft >= 10 && b.Padding.Left >= 10);
-
-    /// <summary>The real app's design tokens and styles (fonts, caption size), as App.axaml loads them.</summary>
-    private static void ApplyAppTheme(Window window)
-    {
-        var baseUri = new Uri("avares://PDM/");
-
-        // The styles use StaticResource tokens, resolved while they load, so the tokens must already be
-        // reachable at application level (as App.axaml merges them). Added once per test run.
-        IResourceDictionary appResources = Application.Current!.Resources;
-        if (!appResources.ContainsKey("FontSizeCaption"))
-        {
-            appResources.MergedDictionaries.Add(
-                new ResourceInclude(baseUri) { Source = new Uri("avares://PDM/Theme/Tokens.axaml") });
-        }
-
-        window.Styles.Add(new StyleInclude(baseUri) { Source = new Uri("avares://PDM/Theme/Styles.axaml") });
-    }
-
-    /// <summary>Writes a rendered frame when PDM_UI_SNAPSHOT_DIR is set, for eyeballing the layout.</summary>
-    private static void SaveSnapshot(Window window, string fileName)
-    {
-        string? dir = Environment.GetEnvironmentVariable("PDM_UI_SNAPSHOT_DIR");
-        if (string.IsNullOrEmpty(dir))
-        {
-            return;
-        }
-
-        Directory.CreateDirectory(dir);
-        window.CaptureRenderedFrame()?.Save(Path.Combine(dir, fileName));
-    }
 
     /// <summary>A host with a real (idle) download manager, enough for the main window to bind.</summary>
     private sealed class StubHost : IAppHost

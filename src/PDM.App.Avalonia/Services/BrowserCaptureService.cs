@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
-using System.Net.Http;
-using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using PDM.App.Avalonia.Views;
 using PDM.App.Services;
@@ -34,16 +32,9 @@ public sealed class BrowserCaptureService : IAsyncDisposable
 {
     private readonly AppHost _host;
     private readonly AvaloniaNotifier _notifier;
-    private readonly Action<Guid> _revealDownload;
+    private readonly DownloadPrompts _prompts;
     private readonly ILogger _logger;
     private DownloadRequestListener? _listener;
-
-    // Hard gate so a burst can never stack "New download detected" dialogs (mirrors the WPF head).
-    private int _promptShowing;
-
-    // The open "New download detected" prompt, so a repeat capture can bring it back to the front.
-    // Only touched on the UI thread.
-    private AttentionPin? _openPrompt;
 
     // Inspection done by ReturnToBrowserAsync before the browser is answered, handed to HandleAsync
     // (keyed by request URL) so an accepted download is still probed only once. The session the probe
@@ -53,15 +44,12 @@ public sealed class BrowserCaptureService : IAsyncDisposable
 
     /// <param name="host">The composition root.</param>
     /// <param name="notifier">In-app toasts for low-stakes confirmations.</param>
-    /// <param name="revealDownload">
-    /// Shows an existing download (its popup) for the duplicate prompt's "Show existing" choice. Called
-    /// on the UI thread.
-    /// </param>
-    public BrowserCaptureService(AppHost host, AvaloniaNotifier notifier, Action<Guid> revealDownload)
+    /// <param name="prompts">Asks the user about a captured download.</param>
+    public BrowserCaptureService(AppHost host, AvaloniaNotifier notifier, DownloadPrompts prompts)
     {
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _notifier = notifier ?? throw new ArgumentNullException(nameof(notifier));
-        _revealDownload = revealDownload ?? throw new ArgumentNullException(nameof(revealDownload));
+        _prompts = prompts ?? throw new ArgumentNullException(nameof(prompts));
         _logger = host.LoggerFactory.CreateLogger("PDM.BrowserIntegration");
     }
 
@@ -143,14 +131,18 @@ public sealed class BrowserCaptureService : IAsyncDisposable
 
         if (duplicate is not null)
         {
-            await ShowDuplicatePromptAsync(duplicate, uri, request.Referrer, probed, session).ConfigureAwait(false);
+            await _prompts.ShowDuplicateAsync(duplicate, uri, request.Referrer, probed, session).ConfigureAwait(false);
             return;
         }
 
         if (_host.Settings.ConfirmBrowserDownloads)
         {
-            await ShowNewDownloadPromptAsync(uri, request.FileName, request.Directory, request.Referrer,
-                probed, session, onRejected: () => _listener?.ForgetRecent(request.Url)).ConfigureAwait(false);
+            PromptOutcome outcome = await _prompts.ShowNewDownloadAsync(uri, request.FileName, request.Directory,
+                request.Referrer, probed, session).ConfigureAwait(false);
+            if (outcome == PromptOutcome.Declined)
+            {
+                _listener?.ForgetRecent(request.Url);
+            }
         }
         else
         {
@@ -164,7 +156,7 @@ public sealed class BrowserCaptureService : IAsyncDisposable
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Auto-add of browser download {Url} failed", uri);
-                ReportFailure("Download could not start", DescribeAddFailure(ex));
+                DownloadPrompts.ReportFailure("Download could not start", DownloadPrompts.DescribeAddFailure(ex));
             }
         }
     }
@@ -212,20 +204,10 @@ public sealed class BrowserCaptureService : IAsyncDisposable
         }
     }
 
-    private async Task ShowDuplicatePromptAsync(
-        DuplicateInfo duplicate, Uri uri, string? referrer, RemoteFileInfo? probedInfo, BrowserSession? session)
-    {
-        // "Show existing" opens that download's popup rather than the dashboard. The shared handler
-        // may call reveal from a pool thread, so it is marshalled back to the UI thread.
-        await ShowOnUiAsync(() => DuplicatePrompt.HandleAsync(
-            new AvaloniaDuplicatePromptView(owner: null), _host.DownloadManager, duplicate, uri, referrer,
-            probedInfo, reveal: id => Dispatcher.UIThread.Post(() => _revealDownload(id)), session)).ConfigureAwait(false);
-    }
-
     private async Task PromptRefreshRestartAsync(
         RefreshCoordinator.ArmedRefresh armed, Uri uri, string? referrer, string? reason, BrowserSession? session)
     {
-        bool restart = await ShowOnUiAsync(() =>
+        bool restart = await DownloadPrompts.ShowOnUiAsync(() =>
         {
             var dialog = new ConfirmDialog("Refresh download link",
                 $"PDM found a fresh link for \"{armed.FileName}\", but it can't continue your existing progress:\n\n" +
@@ -245,124 +227,8 @@ public sealed class BrowserCaptureService : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            ReportFailure("Could not restart download", ex.Message);
+            DownloadPrompts.ReportFailure("Could not restart download", ex.Message);
         }
-    }
-
-    private async Task ShowNewDownloadPromptAsync(
-        Uri uri, string? suggestedFileName, string? directory, string? referrer,
-        RemoteFileInfo? probedInfo, BrowserSession? session, Action? onRejected)
-    {
-        // Cheap CAS: only one prompt visible at a time; excess requests in a burst are dropped.
-        if (Interlocked.CompareExchange(ref _promptShowing, 1, 0) != 0)
-        {
-            // Often this is the user clicking the link again because they never saw the open prompt.
-            // Bring it back to the front instead of dropping the retry with no feedback at all.
-            _logger.LogInformation("A download prompt is already open; raising it instead of prompting for {Url}", uri);
-            Dispatcher.UIThread.Post(() => _openPrompt?.Raise());
-            return;
-        }
-
-        try
-        {
-            // The results are read on the UI thread while the window closes: the code below runs on a
-            // pool thread, where reading the dialog's controls throws.
-            (NewDownloadChoice choice, string fileName) = await ShowOnUiAsync(() =>
-            {
-                var dialog = new NewDownloadDialog(uri, suggestedFileName);
-                var pin = new AttentionPin(dialog);
-                _openPrompt = pin;
-                dialog.Closed += (_, _) => _openPrompt = null;
-                return pin.ShowUnownedAsync(() => (dialog.Choice, dialog.FileName));
-            }).ConfigureAwait(false);
-
-            switch (choice)
-            {
-                case NewDownloadChoice.StartNow:
-                    try
-                    {
-                        await _host.DownloadManager.AddAsync(uri, directory, suggestedFileName,
-                            referrer: referrer, startImmediately: true, probedInfo: probedInfo,
-                            session: session).ConfigureAwait(false);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Start-now of browser download {Url} failed", uri);
-                        ReportFailure("Download could not start", DescribeAddFailure(ex));
-                    }
-                    break;
-
-                case NewDownloadChoice.SaveForLater:
-                    try
-                    {
-                        await _host.DownloadManager.AddAsync(uri, directory, suggestedFileName,
-                            saveForLater: true, referrer: referrer, probedInfo: probedInfo,
-                            session: session).ConfigureAwait(false);
-                        _notifier.ShowInfo("Saved for later",
-                            $"{fileName} is in your queue, paused. Right-click Resume when you're ready.");
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Save-for-later of browser download {Url} failed", uri);
-                        ReportFailure("Download could not be saved", DescribeAddFailure(ex));
-                    }
-                    break;
-
-                default:
-                    onRejected?.Invoke();
-                    break;
-            }
-        }
-        finally
-        {
-            Interlocked.Exchange(ref _promptShowing, 0);
-        }
-    }
-
-    /// <summary>
-    /// Tells the user a captured download did not go through, in a window raised in front of them.
-    /// Not a toast: toasts live in the main window, which is behind the browser (or not open at all)
-    /// when a capture fails, so the failure used to look like the link was never caught.
-    /// </summary>
-    private static void ReportFailure(string title, string message) =>
-        Dispatcher.UIThread.Post(() =>
-        {
-            var dialog = new MessageDialog(title, message);
-            _ = new AttentionPin(dialog).ShowUnownedAsync();
-        });
-
-    private static string DescribeAddFailure(Exception ex) => ex switch
-    {
-        LikelyWebPageException => "That link points to a web page, not a downloadable file.",
-        HttpRequestException http when http.StatusCode is { } status =>
-            $"The server refused the download ({(int)status} {status}). It may require signing in on the page first.",
-        HttpRequestException => "Could not reach the server for that download. Check your connection and try again.",
-        TaskCanceledException or TimeoutException => "The server took too long to respond. Please try again.",
-        _ => string.IsNullOrWhiteSpace(ex.Message) ? "The download could not be started." : ex.Message
-    };
-
-    /// <summary>Runs an async UI operation on the Avalonia UI thread and returns its result.</summary>
-    private static async Task<T> ShowOnUiAsync<T>(Func<Task<T>> show)
-    {
-        if (Dispatcher.UIThread.CheckAccess())
-        {
-            return await show().ConfigureAwait(false);
-        }
-
-        // Avalonia's InvokeAsync(Func<Task<T>>) unwraps the inner task, so a single await yields T.
-        return await Dispatcher.UIThread.InvokeAsync(show);
-    }
-
-    /// <summary>Runs an async UI operation (no result) on the Avalonia UI thread.</summary>
-    private static async Task ShowOnUiAsync(Func<Task> show)
-    {
-        if (Dispatcher.UIThread.CheckAccess())
-        {
-            await show().ConfigureAwait(false);
-            return;
-        }
-
-        await Dispatcher.UIThread.InvokeAsync(show);
     }
 
     public async ValueTask DisposeAsync()

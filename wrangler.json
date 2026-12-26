@@ -1,9 +1,18 @@
 {
   "name": "perfectdownloadmanager",
+  "main": "relay/src/index.js",
   "compatibility_date": "2025-01-15",
   "assets": {
     "directory": "./website",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
-  }
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/relay/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "BOXES", "class_name": "Box" }]
+  },
+  "migrations": [{ "tag": "relay-v1", "new_sqlite_classes": ["Box"] }],
+  "ratelimits": [
+    { "name": "RELAY_LIMITER", "namespace_id": "4801", "simple": { "limit": 300, "period": 60 } }
+  ]
 }

@@ -386,6 +386,19 @@ public sealed class DownloadManager : IAsyncDisposable
     }
 
     /// <summary>
+    /// The folder <see cref="AddAsync"/> uses for this download when none is given, so a prompt can show
+    /// the user where the file will go. Pass the same values as to the add.
+    /// </summary>
+    public string ResolveDefaultFolder(Uri url, string? fileName, RemoteFileInfo? probedInfo)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        return _settings.ResolveCategoryFolder(ClassifyDownload(url, fileName, probedInfo));
+    }
+
+    private static DownloadCategory ClassifyDownload(Uri url, string? fileName, RemoteFileInfo? probedInfo) =>
+        CategoryClassifier.Classify(fileName ?? probedInfo?.SuggestedFileName ?? url.AbsolutePath);
+
+    /// <summary>
     /// Adds a new download for <paramref name="url"/>. When <paramref name="startImmediately"/>
     /// (or the user setting) is true, the manager schedules it to run subject to the limit.
     /// <paramref name="overwritePolicy"/> overrides the user's default collision policy for this
@@ -413,8 +426,7 @@ public sealed class DownloadManager : IAsyncDisposable
 
         DownloadOptions options = BuildOptions();
 
-        DownloadCategory chosenCategory = category ??
-            CategoryClassifier.Classify(fileNameOverride ?? probedInfo?.SuggestedFileName ?? url.AbsolutePath);
+        DownloadCategory chosenCategory = category ?? ClassifyDownload(url, fileNameOverride, probedInfo);
         string destDir = destinationDirectory ?? _settings.ResolveCategoryFolder(chosenCategory);
 
         // Reuse an already-obtained probe (e.g. from duplicate detection) so a new download never

@@ -1,0 +1,67 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:PDM.App.Avalonia.Views"
+        x:Class="PDM.App.Avalonia.Views.PhoneLinksWindow"
+        Title="Send links from phone"
+        Width="520" SizeToContent="Height" MaxHeight="760"
+        CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+    <ScrollViewer>
+        <StackPanel Margin="20" Spacing="14">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="h1" Text="Send links from your phone" />
+                <TextBlock Classes="secondary" TextWrapping="Wrap"
+                           Text="Share a link on your phone and it opens on this PC. Links are encrypted, so only this PC can read them." />
+            </StackPanel>
+
+            <!-- Pairing -->
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <StackPanel x:Name="CodePanel" Spacing="12" IsVisible="False">
+                        <views:QrCodeView x:Name="Code" Width="280" Height="280" HorizontalAlignment="Center"
+                                          AutomationProperties.Name="Pairing code to scan with your phone" />
+                        <TextBlock TextAlignment="Center" TextWrapping="Wrap"
+                                   Text="Point your phone's camera at the code and open the link." />
+                        <TextBlock x:Name="CountdownText" Classes="caption" TextAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock x:Name="PairingText" TextWrapping="Wrap" IsVisible="False" />
+                    <Button x:Name="PairButton" Content="Pair a phone" Classes="brand" MinWidth="140"
+                            HorizontalAlignment="Center" Click="OnPair" />
+                </StackPanel>
+            </Border>
+
+            <!-- Paired phones -->
+            <StackPanel x:Name="PhonesPanel" Spacing="8" IsVisible="False">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="h2" Text="Paired phones" />
+                    <TextBlock x:Name="ConnectionText" Grid.Column="1" Classes="caption" VerticalAlignment="Center" />
+                </Grid>
+                <ItemsControl x:Name="PhonesList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="views:PhoneRow">
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="caption" Text="{Binding Detail}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Remove" Click="OnRemovePhone"
+                                        AutomationProperties.Name="{Binding RemoveLabel}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button x:Name="WaitingButton" IsVisible="False" Click="OnShowWaiting" />
+            </StackPanel>
+
+            <!-- Options -->
+            <StackPanel Spacing="2">
+                <CheckBox x:Name="AskBox" Content="Ask before opening a page in my browser" />
+                <CheckBox x:Name="KeepRunningBox" Content="Start PDM with Windows and keep it running" />
+                <TextBlock Classes="caption" TextWrapping="Wrap" Margin="28,0,0,0"
+                           Text="Links arrive while PDM is running. Otherwise they wait until you open it, or until they expire." />
+            </StackPanel>
+
+            <Button Content="Close" MinWidth="90" HorizontalAlignment="Right" Click="OnClose" IsCancel="True" />
+        </StackPanel>
+    </ScrollViewer>
+</Window>

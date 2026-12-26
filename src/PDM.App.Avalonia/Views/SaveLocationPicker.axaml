@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PDM.App.Avalonia.Views.SaveLocationPicker">
+    <StackPanel Spacing="4">
+        <TextBlock x:Name="LabelText" Text="Save to" FontSize="12" Opacity="0.7" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <TextBlock x:Name="FolderText" Grid.Column="0" VerticalAlignment="Center"
+                       TextTrimming="PrefixCharacterEllipsis" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <Button x:Name="ResetButton" Content="Use default" IsVisible="False" Click="OnReset" />
+                <Button x:Name="ChangeButton" Content="Change..." MinWidth="90" Click="OnChange"
+                        AutomationProperties.Name="Change the folder to save in" />
+            </StackPanel>
+        </Grid>
+        <TextBlock x:Name="ErrorText" IsVisible="False" Foreground="#D13438" FontSize="12" TextWrapping="Wrap" />
+    </StackPanel>
+</UserControl>

@@ -319,6 +319,7 @@
                             <MenuItem Header="Settings" Click="OnOpenSettings" />
                             <MenuItem Header="License" Click="OnOpenLicense" />
                             <MenuItem Header="Browser setup" Click="OnBrowserSetup" />
+                            <MenuItem Header="Send links from phone" Click="OnPhoneLinks" />
                             <MenuItem Header="Check for updates" Click="OnCheckForUpdates" />
                             <Separator />
                             <MenuItem Header="PDM channel on WhatsApp" Click="OnOpenChannel" />

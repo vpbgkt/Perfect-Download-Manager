@@ -30,6 +30,7 @@
     <ProjectReference Include="..\PDM.Licensing\PDM.Licensing.csproj" />
     <ProjectReference Include="..\PDM.Updater\PDM.Updater.csproj" />
     <ProjectReference Include="..\PDM.Platform\PDM.Platform.csproj" />
+    <ProjectReference Include="..\PDM.PhoneLinks\PDM.PhoneLinks.csproj" />
   </ItemGroup>
 
   <ItemGroup>
