@@ -206,6 +206,19 @@ A Chrome Manifest V3 extension that intercepts browser downloads and hands them 
 
 ---
 
+### PDM.PhoneLinks, `relay/` and `website/send/` — Links from a phone
+
+A paired phone encrypts a link, a Cloudflare Worker passes it on, and PDM decrypts it. See [PHONE-LINKS.md](PHONE-LINKS.md).
+
+---
+
+### PDM.App.Core/AiApps, PDM.AgentProtocol and PDM.Agent — AI apps
+
+AI apps start the `perfectdm` helper, which speaks MCP and passes requests to PDM over a named pipe. PDM applies the rules
+and asks the user. See [AI-APPS.md](AI-APPS.md).
+
+---
+
 ### Admin Portal (Next.js + AWS)
 
 A separate web application for license management, order processing, and reseller administration.

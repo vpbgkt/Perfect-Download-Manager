@@ -4,6 +4,8 @@
 
 - **[USER-GUIDE.md](USER-GUIDE.md)** — installing, downloading, filtering, settings, activation, updates, uninstall.
 - **[BROWSER-EXTENSION.md](BROWSER-EXTENSION.md)** — installing and using the Chrome/Edge/Brave extension.
+- **[PHONE-LINKS.md](PHONE-LINKS.md)** — sending links from a phone to PDM.
+- **[AI-APPS.md](AI-APPS.md)** — letting Claude, Codex, Cursor and other AI apps download files with PDM.
 
 ## Releasing
 

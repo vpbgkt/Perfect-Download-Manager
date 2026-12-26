@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    PDM's half of "Send links from phone" (docs/plans/PHONE-TO-PC.md): pairing, end-to-end encryption and
+    PDM's half of "Send links from phone" (docs/PHONE-LINKS.md): pairing, end-to-end encryption and
     the live connection to the relay (relay/). The phone's half is website/send/. No UI and no OS calls.
   -->
   <PropertyGroup>

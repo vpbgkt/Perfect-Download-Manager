@@ -1,9 +1,13 @@
 # Perfect Download Manager Extension — Privacy Policy
 
-Effective date: 2026-12-07
+Effective date: 2026-12-27
 
 The Perfect Download Manager Integration extension does not collect, store, transmit, or
 share any personal data with the developer or any third party.
+
+The desktop app has two optional features that send something over the internet beyond your
+downloads. Both are off until you turn them on, and both are described below:
+[links from your phone](#links-from-your-phone-optional) and [AI apps](#ai-apps-optional).
 
 ## What the extension does with data on your device
 
@@ -52,8 +56,8 @@ sends us any data:
 
 ## The Perfect Download Manager desktop app
 
-The desktop app itself contacts remote servers only for two purposes, both of which are
-essential to the app's function:
+Unless you turn on one of the optional features below, the desktop app contacts remote servers
+only for two purposes, both of which are essential to the app's function:
 
 1. **Downloading files** — fetching the file bytes from the origin server you requested. When
    a download carries your browser sign-in, PDM sends each cookie only to the site it belongs
@@ -65,6 +69,40 @@ essential to the app's function:
    your license key and check for new PDM releases. These requests include only your
    license key (if any) and a hardware fingerprint derived from your machine. They do not
    include any browsing history.
+
+### Links from your phone (optional)
+
+Off until you pair a phone in PDM. You can then share a link on your phone and it opens on your
+PC. The link travels through a small relay service of ours, hosted by Cloudflare.
+
+- **We cannot read your links.** Your phone encrypts each link with a key that only your phone
+  and your PC have. The phone gets it by scanning the code on your PC's screen.
+- **What the relay stores:** the encrypted link until your PC has received it or it expires (you
+  choose 1 hour to 7 days), then only when it was sent and that it arrived, until that same expiry. For each paired
+  phone it also stores a random number and a scrambled (hashed) access code, until you remove the
+  phone. When you remove your last phone, everything about your PC is deleted.
+- **What passes through:** like any website, Cloudflare sees the internet address (IP) your phone
+  and PC connect from. The relay uses it only to limit floods of requests and does not store it.
+- **On your phone:** the page remembers your paired PCs and your last 30 links in that browser
+  only. You can clear them there.
+- **On your PC:** the phones' names and keys are kept encrypted with Windows DPAPI.
+
+There is no account, no analytics and no advertising.
+
+### AI apps (optional)
+
+Off until you switch it on in PDM under More > AI apps. AI apps you connect can then ask PDM to
+download files.
+
+- **What an AI app sees:** the name, size, site and progress of the files *it* asked for, and the
+  folder when the app chose it or you allowed that folder. It never sees your other downloads, full
+  links, browser cookies or sign-ins, or licence.
+- **Where that goes:** what an AI app sees may be sent to the company behind that app, under
+  that company's privacy policy. Nothing about it is sent to us.
+- **What PDM contacts:** switching the feature on downloads a small signed helper program from
+  our update server. While the feature is on, PDM checks there for a newer one each time it starts.
+- **On your PC:** the list of connected apps and what they asked for is kept encrypted with
+  Windows DPAPI. You can clear it, disconnect each app, or switch the feature off.
 
 ## Questions
 

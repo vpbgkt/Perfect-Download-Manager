@@ -7,7 +7,8 @@ was done exactly this way.
 |---|---|
 | The desktop app (`src/`, `installer/`) | [§3 Release the desktop app](#3-release-the-desktop-app) |
 | The browser extension (`browser-extension/`) | [§4 Release the browser extension](#4-release-the-browser-extension) |
-| Only the website (`website/`) | Push to `main`; Cloudflare deploys it ([§5](#5-website)) |
+| The website (`website/`) or the phone relay (`relay/`) | Push to `main`; Cloudflare deploys both ([§5](#5-website-and-phone-relay)) |
+| The AI apps helper (`src/PDM.Agent`, `src/PDM.AgentProtocol`) | [§5b AI pack](#5b-ai-pack) |
 | The admin / reseller portal (`admin-portal/`) | [§6 Admin / reseller portal](#6-admin--reseller-portal) |
 
 A desktop release is **one command** on a prepared machine:
@@ -32,7 +33,9 @@ All files are served from one public S3 bucket:
 | `pdm-<v>.zip` (portable app **and** update package) | `release.ps1` | `<S3>/stable/` | Website "portable", auto-update |
 | `manifest.json` (signed: version, zip URL, SHA-256, notes) | `sign-release.ps1` | `<S3>/stable/` | Auto-update in installed apps |
 | `downloads.json` (version, links, sizes) | `release.ps1` | `<S3>/stable/` | Website (refreshes the buttons) |
+| `perfectdm-<v>.zip` and its signed `manifest.json` (AI pack) | `publish-ai-pack.ps1` | `<S3>/ai-pack/` | PDM, when the user switches on AI apps |
 | Website | `website/` | Cloudflare, on push to `main` | perfectdownloadmanager.com |
+| Phone relay | `relay/` | Cloudflare, on push to `main` (same Worker as the website) | perfectdownloadmanager.com/relay/ |
 | Browser extension zip | `pack-extension.ps1` | Chrome Web Store (by hand) | Chrome, Edge, Brave |
 
 What ships inside the app (`dist/PDM/`, 11 files): `PDM.exe` (the app), `pdm-native-host.exe`
@@ -194,14 +197,41 @@ backward compatible with the app version users already have, and the other way r
 
 ---
 
-## 5. Website
+## 5. Website and phone relay
 
-`website/` is static, served by Cloudflare (`wrangler.json` → `assets.directory = ./website`).
-**Every push to `main` deploys it**, usually within 1-2 minutes. Headers come from
+One Cloudflare Worker (`wrangler.json`) serves both. `website/` is static files. `relay/src/index.js` runs only for
+addresses under `/relay/` and carries encrypted links from phones to PDM ([PHONE-LINKS.md](PHONE-LINKS.md)).
+**Every push to `main` deploys both**, usually within 1-2 minutes. A deployment that fails leaves the old version running. Headers come from
 `website/_headers`. `release.ps1` edits the version and links for you; for other changes just
 edit, commit and push. The download buttons point at S3, so they work independently of the site.
 
 Fallback if the git connection ever breaks: `npx wrangler deploy` (needs a Cloudflare API token).
+
+**Relay rules to keep:**
+
+- Phones and installed PDM versions talk to `/relay/v1/`. Do not change what it accepts or answers. Add a `v2` instead.
+- Never rename or delete the `Box` class or its migration in `wrangler.json`: that deletes every waiting link and pairing.
+- Test before pushing: `npm ci` once, then `npm test`, in `relay/`.
+
+Check it after a push: https://perfectdownloadmanager.com/send/ opens the phone page, and
+https://perfectdownloadmanager.com/relay/v1/x answers `not_found` as JSON, not the website's 404 page.
+
+---
+
+## 5b. AI pack
+
+The helper that AI apps start ([AI-APPS.md](AI-APPS.md)). It has its own version and is not part of a desktop release: publish it
+only when `src/PDM.Agent` or `src/PDM.AgentProtocol` changed.
+
+```powershell
+./build/publish-ai-pack.ps1 -Version 1.0.1
+```
+
+It builds `perfectdm.exe` with NativeAOT, signs it with the update key, and uploads it to `<S3>/ai-pack/`. PDM installs with
+AI apps switched on take it at their next start. A version cannot be published twice.
+
+**Changing the protocol:** a PDM accepts only packs with its own `AgentPipe.Version`. Avoid raising it: older PDM versions
+could then no longer install the pack. Add optional fields instead.
 
 ---
 
@@ -231,7 +261,8 @@ npm run build      # then on the server: npm run start, behind nginx
   example the 1.4.0 code as 1.4.2). Installed apps only move forward.
 - **Website download buttons:** point `downloads.json` and the links in `website/index.html` at
   older files (all old versions stay in S3), then push.
-- **Website content:** revert the commit and push, or roll back the deployment in Cloudflare.
+- **Website content or relay:** revert the commit and push, or roll back the deployment in Cloudflare.
+- **AI pack:** publish the last good code with a higher version.
 
 ---
 
@@ -274,6 +305,7 @@ store:
 | `build-bundle.ps1` | MSI → `Setup.exe` (WiX Burn, `installer/Bundle.wxs`) |
 | `fetch-7zip.ps1` | Downloads the bundled 7-Zip into `third-party/7-zip/` |
 | `pack-extension.ps1` | Browser extension → store zip |
+| `publish-ai-pack.ps1` | The AI apps helper: build, sign, upload ([§5b](#5b-ai-pack)) |
 | `aot-harness.ps1` | CI check that the app still builds and downloads with NativeAOT |
 | `sign.ps1`, `new-dev-signing-cert.ps1` | Code signing ([§9](#9-code-signing-when-you-have-a-certificate)) |
 

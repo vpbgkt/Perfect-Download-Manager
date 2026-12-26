@@ -9,6 +9,21 @@ PDM uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **Send links from your phone.** Pair a phone once by scanning a code (More > Send links from phone), then share a link
+  on the phone and it opens on the PC: pages in the browser, files in PDM. Links are encrypted so only the PC can read
+  them, and expire after a time you choose. See [docs/PHONE-LINKS.md](docs/PHONE-LINKS.md)
+- **AI apps.** Claude Desktop, Claude Code, Codex, Cursor, VS Code and other MCP apps, and the new `perfectdm` command,
+  can ask PDM to download files. PDM asks you first. Off until you switch it on (More > AI apps), and the helper it needs
+  is downloaded only then. See [docs/AI-APPS.md](docs/AI-APPS.md)
+
+### Fixed
+- You can choose where each download is saved: every window that adds one now has **Save to** with a **Change** button
+
+### Changed
+- Finished downloads carry the Windows "from the internet" mark, as files from a browser do. Windows may now warn before
+  it opens a downloaded program, and Office opens downloaded documents in Protected View
+
 ### Planned
 - AI-powered smart categorization (Claude API integration)
 - Natural language download interface

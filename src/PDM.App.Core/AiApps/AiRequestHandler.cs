@@ -9,7 +9,7 @@ using PDM.Infrastructure;
 namespace PDM.App.AiApps;
 
 /// <summary>
-/// Carries out what connected AI apps ask, within the rules in docs/plans/AI-CONNECTOR.md: the user decides
+/// Carries out what connected AI apps ask, within the rules in docs/AI-APPS.md: the user decides
 /// in PDM's own window, an app sees only the downloads it asked for, and full links never go back to it.
 /// Nothing here trusts the helper program: it only passes messages on.
 /// </summary>

@@ -47,6 +47,13 @@ jobs:
       - name: Test browser extension
         run: node --test --test-force-exit browser-extension/tests/background.test.js
 
+      # The relay that carries links from phones to PDM, run in Cloudflare's own local runtime.
+      - name: Test phone relay
+        working-directory: relay
+        run: |
+          npm ci
+          npm test
+
   # Long soak of the download-engine stress harness (tests/PDM.Core.Tests/DownloadEngineStressTests.cs).
   #
   # The stress tests already run on every push as part of build-test, but with only a handful of seeds so
@@ -155,3 +162,8 @@ jobs:
       - name: Publish PDM (NativeAOT, runtime-free)
         shell: pwsh
         run: ./build/publish-aot-dist.ps1
+
+      # The AI apps helper ships separately from PDM. Builds it the way it is published, without uploading.
+      - name: Build the AI pack (NativeAOT)
+        shell: pwsh
+        run: ./build/publish-ai-pack.ps1 -Version 0.0.1 -BuildOnly

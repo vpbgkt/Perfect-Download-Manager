@@ -57,8 +57,7 @@ $bucket = "$BucketName-$($account.Trim())-aps1"
 $packageUrl = "https://$bucket.s3.$Region.amazonaws.com/ai-pack/perfectdm-$Version.zip"
 
 # A published version is never replaced: a PDM that is downloading it would get a mix.
-aws s3api head-object --bucket $bucket --key "ai-pack/perfectdm-$Version.zip" --region $Region 2>$null | Out-Null
-if ($LASTEXITCODE -eq 0) { throw "Version $Version is already published. Choose a higher one." }
+if (aws s3 ls "s3://$bucket/ai-pack/perfectdm-$Version.zip" --region $Region) { throw "Version $Version is already published. Choose a higher one." }
 
 $manifest = Join-Path $repo "dist/ai-pack-manifest-$Version.json"
 $signer = Join-Path ([System.IO.Path]::GetTempPath()) "pdm-sign-$([guid]::NewGuid().ToString('N')).mjs"
