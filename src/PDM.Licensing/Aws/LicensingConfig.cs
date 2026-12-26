@@ -53,6 +53,13 @@ public static class LicensingConfig
         "https://pdm-updates-452359090613-aps1.s3.ap-south-1.amazonaws.com/beta/manifest.json";
 
     /// <summary>
+    /// Manifest of the AI pack, the helper PDM downloads when the user switches on AI apps. Signed with
+    /// the update key below; published by build/publish-ai-pack.ps1.
+    /// </summary>
+    public const string AiPackManifestUrl =
+        "https://pdm-updates-452359090613-aps1.s3.ap-south-1.amazonaws.com/ai-pack/manifest.json";
+
+    /// <summary>
     /// ECDSA P-256 public key (SubjectPublicKeyInfo, base64) that verifies update manifests.
     /// Distinct from the licensing key so update signing and license signing can be rotated
     /// independently. The private half never leaves AWS SSM.

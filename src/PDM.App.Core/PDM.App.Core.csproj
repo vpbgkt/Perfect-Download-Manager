@@ -31,6 +31,7 @@
     <ProjectReference Include="..\PDM.Updater\PDM.Updater.csproj" />
     <ProjectReference Include="..\PDM.Platform\PDM.Platform.csproj" />
     <ProjectReference Include="..\PDM.PhoneLinks\PDM.PhoneLinks.csproj" />
+    <ProjectReference Include="..\PDM.AgentProtocol\PDM.AgentProtocol.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -44,6 +45,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="PDM.App.Tests" />
+    <InternalsVisibleTo Include="PDM.App.Avalonia.Tests" />
   </ItemGroup>
 
 </Project>

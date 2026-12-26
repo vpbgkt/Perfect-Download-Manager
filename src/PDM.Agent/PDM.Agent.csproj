@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    perfectdm: lets AI apps and scripts use PDM. As "perfectdm mcp" it speaks MCP over stdio; as
+    "perfectdm add ..." it is a command line. It holds no rules and no downloads: it passes requests to the
+    running PDM, which decides (src/PDM.App.Core/AiApps). Published by build/publish-ai-pack.ps1 and
+    downloaded by PDM when the user switches on AI apps, so it is not in the installer.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>perfectdm</AssemblyName>
+    <RootNamespace>PDM.Agent</RootNamespace>
+    <Description>Perfect Download Manager - AI apps helper</Description>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PDM.AgentProtocol\PDM.AgentProtocol.csproj" />
+    <PackageReference Include="ModelContextProtocol.Core" Version="2.5.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PDM.App.Tests" />
+  </ItemGroup>
+
+</Project>

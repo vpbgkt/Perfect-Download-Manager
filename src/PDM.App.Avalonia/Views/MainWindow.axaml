@@ -320,6 +320,7 @@
                             <MenuItem Header="License" Click="OnOpenLicense" />
                             <MenuItem Header="Browser setup" Click="OnBrowserSetup" />
                             <MenuItem Header="Send links from phone" Click="OnPhoneLinks" />
+                            <MenuItem Header="AI apps" Click="OnAiApps" />
                             <MenuItem Header="Check for updates" Click="OnCheckForUpdates" />
                             <Separator />
                             <MenuItem Header="PDM channel on WhatsApp" Click="OnOpenChannel" />

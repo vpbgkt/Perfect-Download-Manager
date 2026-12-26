@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.Logging;
+using PDM.App.AiApps;
 using PDM.App.Services;
 using PDM.Core.Abstractions;
 using PDM.Core.Downloading;
@@ -33,9 +34,11 @@ public sealed class AppHost : IAppHost, IAsyncDisposable
         LicenseSnapshot licenseSnapshot,
         ILoggerFactory loggerFactory,
         IArchiveExtractor archiveExtractor,
-        PhoneLinkService? phoneLinks)
+        PhoneLinkService? phoneLinks,
+        AiAppsService? aiApps)
     {
         PhoneLinks = phoneLinks;
+        AiApps = aiApps;
         Settings = settings;
         SettingsStore = settingsStore;
         HttpClientProvider = httpClientProvider;
@@ -53,6 +56,12 @@ public sealed class AppHost : IAppHost, IAsyncDisposable
     /// here but not started: the head starts it once it can show what arrives.
     /// </summary>
     public PhoneLinkService? PhoneLinks { get; }
+
+    /// <summary>
+    /// AI apps that may use PDM, or null on a head without encrypted storage. Built here but not started,
+    /// like <see cref="PhoneLinks"/>.
+    /// </summary>
+    public AiAppsService? AiApps { get; }
 
     /// <summary>Extracts downloaded archives via the bundled 7-Zip engine (see <see cref="IArchiveExtractor"/>).</summary>
     public IArchiveExtractor ArchiveExtractor { get; }
@@ -184,12 +193,14 @@ public sealed class AppHost : IAppHost, IAsyncDisposable
     /// Encrypted per-user storage for the browser sign-in of downloads that need one, so they can resume
     /// after a restart. Null keeps those sessions in memory only.
     /// </param>
+    /// <param name="userPath">The user's Path, for the perfectdm command, or null to leave that out.</param>
     /// <param name="cancellationToken">Cancels startup.</param>
     public static async Task<AppHost> CreateAsync(
         INotifier notifications,
         ILicenseStore licenseStore,
         IArchiveExtractor? archiveExtractor = null,
         ISecretStore? secretStore = null,
+        IUserPath? userPath = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(notifications);
@@ -297,8 +308,19 @@ public sealed class AppHost : IAppHost, IAsyncDisposable
             ? null
             : new PhoneLinkService(secretStore, loggerFactory.CreateLogger("PDM.PhoneLinks"), proxy);
 
+        AiAppsService? aiApps = null;
+        if (secretStore is not null && Licensing.Aws.LicensingConfig.IsUpdateConfigured)
+        {
+            ILogger aiLogger = loggerFactory.CreateLogger("PDM.AiApps");
+            string folder = Path.Combine(AppPaths.Root, "ai-apps");
+            aiApps = new AiAppsService(manager, new AiAppsStore(secretStore, aiLogger),
+                new AiPack(httpProvider.Client, Licensing.Aws.LicensingConfig.UpdatePublicKeyBase64,
+                    new Uri(Licensing.Aws.LicensingConfig.AiPackManifestUrl), folder),
+                AiAppConnector.CreateAll(folder, userPath), aiLogger);
+        }
+
         return new AppHost(settings, settingsStore, httpProvider, repo, manager,
-            notifications, licenseService, license, loggerFactory, archiveExtractor, phoneLinks);
+            notifications, licenseService, license, loggerFactory, archiveExtractor, phoneLinks, aiApps);
     }
 
     /// <summary>
@@ -373,6 +395,11 @@ public sealed class AppHost : IAppHost, IAsyncDisposable
         if (PhoneLinks is not null)
         {
             await PhoneLinks.DisposeAsync().ConfigureAwait(false);
+        }
+
+        if (AiApps is not null)
+        {
+            await AiApps.DisposeAsync().ConfigureAwait(false);
         }
 
         await DownloadManager.DisposeAsync().ConfigureAwait(false);

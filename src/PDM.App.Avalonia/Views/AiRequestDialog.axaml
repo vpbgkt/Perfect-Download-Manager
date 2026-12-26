@@ -1,0 +1,43 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:PDM.App.Avalonia.Views"
+        x:Class="PDM.App.Avalonia.Views.AiRequestDialog"
+        Title="Download asked for by an AI app"
+        Width="520" SizeToContent="Height"
+        CanResize="False" ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen">
+    <StackPanel Margin="20" Spacing="10">
+        <TextBlock x:Name="IntroText" Classes="h2" TextWrapping="Wrap" />
+
+        <!-- No button answers to Enter: this window can open while the user is typing somewhere else. -->
+        <TextBlock Text="File" FontSize="12" Opacity="0.7" Margin="0,6,0,0" />
+        <StackPanel Spacing="2">
+            <TextBlock x:Name="FileNameText" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="3" />
+            <TextBlock x:Name="SizeText" Classes="caption" />
+        </StackPanel>
+
+        <TextBlock Text="From" FontSize="12" Opacity="0.7" Margin="0,6,0,0" />
+        <StackPanel Spacing="2">
+            <TextBlock x:Name="SiteText" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock x:Name="SiteNote" Classes="caption" TextWrapping="Wrap" IsVisible="False" />
+        </StackPanel>
+
+        <views:SaveLocationPicker x:Name="SaveLocation" Margin="0,6,0,0" />
+
+        <Border x:Name="WarningPanel" IsVisible="False" CornerRadius="6" Padding="12,10" Margin="0,4,0,0"
+                Background="#1AD13438" BorderBrush="#66D13438" BorderThickness="1">
+            <TextBlock x:Name="WarningText" TextWrapping="Wrap" />
+        </Border>
+        <TextBlock x:Name="ChecksumText" Classes="caption" TextWrapping="Wrap" IsVisible="False"
+                   Text="PDM will check the file against the checksum the app gave, and discard it if it differs." />
+
+        <CheckBox x:Name="RememberBox" IsVisible="False">
+            <TextBlock x:Name="RememberText" TextWrapping="Wrap" />
+        </CheckBox>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+            <Button Content="Don't download" MinWidth="120" Click="OnDecline" IsCancel="True" />
+            <Button x:Name="AcceptButton" Content="Download" MinWidth="120" Click="OnAccept" Classes="brand" IsEnabled="False" />
+        </StackPanel>
+    </StackPanel>
+</Window>

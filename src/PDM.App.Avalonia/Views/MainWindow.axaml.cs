@@ -796,6 +796,15 @@ public partial class MainWindow : Window
         return new BrowserSetupWindow(vm).ShowDialog(this);
     }
 
+    /// <summary>AI apps that may ask PDM to download something.</summary>
+    private void OnAiApps(object? sender, RoutedEventArgs e)
+    {
+        if (App.Host?.AiApps is { } aiApps)
+        {
+            _ = new AiAppsWindow(aiApps).ShowDialog(this);
+        }
+    }
+
     /// <summary>Pairing a phone, and the phones already paired.</summary>
     private void OnPhoneLinks(object? sender, RoutedEventArgs e)
     {

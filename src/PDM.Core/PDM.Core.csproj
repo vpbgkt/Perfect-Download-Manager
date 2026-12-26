@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="PDM.Core.Tests" />
+    <InternalsVisibleTo Include="PDM.App.Tests" />
   </ItemGroup>
 
 </Project>

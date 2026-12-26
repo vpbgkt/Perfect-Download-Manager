@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What the perfectdm helper (src/PDM.Agent) and PDM say to each other over the AI apps pipe. Kept apart
+    from PDM.Core so the helper stays small: it knows this protocol and nothing else about PDM.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Description>Perfect Download Manager - protocol between PDM and the AI apps helper.</Description>
+  </PropertyGroup>
+
+</Project>

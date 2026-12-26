@@ -1,0 +1,91 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:PDM.App.Avalonia.Views"
+        x:Class="PDM.App.Avalonia.Views.AiAppsWindow"
+        Title="AI apps"
+        Width="560" SizeToContent="Height" MaxHeight="760"
+        CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+    <ScrollViewer>
+        <StackPanel Margin="20" Spacing="14">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="h1" Text="AI apps" />
+                <TextBlock Classes="secondary" TextWrapping="Wrap"
+                           Text="Let Claude, Codex, Cursor and other AI apps on this PC download files with PDM. PDM asks you before a download starts." />
+            </StackPanel>
+
+            <Border Classes="card">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock x:Name="StateText" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" />
+                        <Button x:Name="SwitchButton" Grid.Column="1" MinWidth="110" Click="OnSwitch" />
+                    </Grid>
+                    <ProgressBar x:Name="PackProgress" IsVisible="False" Maximum="1" />
+                    <TextBlock x:Name="ResultText" TextWrapping="Wrap" IsVisible="False" />
+                </StackPanel>
+            </Border>
+
+            <!-- Apps -->
+            <StackPanel x:Name="AppsPanel" Spacing="8" IsVisible="False">
+                <TextBlock Classes="h2" Text="Apps on this PC" />
+                <ItemsControl x:Name="AppsList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="views:AiAppRow">
+                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4" ColumnSpacing="8">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="caption" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Always ask" IsVisible="{Binding CanAskAgain}" Click="OnAlwaysAsk"
+                                        VerticalAlignment="Center" AutomationProperties.Name="{Binding AlwaysAskLabel}" />
+                                <Button Grid.Column="2" Content="{Binding ButtonText}" MinWidth="100" Click="OnConnectOrDisconnect"
+                                        VerticalAlignment="Center" AutomationProperties.Name="{Binding ButtonLabel}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4,0,0">
+                    <TextBox x:Name="OtherName" Watermark="Another app: type its name" MaxLength="40" />
+                    <Button x:Name="OtherButton" Grid.Column="1" Content="Get settings" Click="OnConnectOther" />
+                </Grid>
+                <StackPanel x:Name="ManualPanel" Spacing="6" IsVisible="False">
+                    <TextBlock x:Name="ManualIntro" TextWrapping="Wrap" />
+                    <TextBox x:Name="ManualJson" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" FontSize="12"
+                             MaxHeight="150" AutomationProperties.Name="Settings to paste into the app" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Copy settings" Click="OnCopyJson" />
+                        <Button Content="Copy command for Claude Code" Click="OnCopyCommand" />
+                    </StackPanel>
+                    <TextBlock Classes="caption" TextWrapping="Wrap"
+                               Text="The text contains this app's key. Do not share it. PDM shows it only once." />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- What they did -->
+            <StackPanel x:Name="ActivityPanel" Spacing="6" IsVisible="False">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="h2" Text="Activity" />
+                    <Button Grid.Column="1" Classes="ghost" Content="Clear" Click="OnClearActivity" />
+                </Grid>
+                <ScrollViewer MaxHeight="190">
+                    <ItemsControl x:Name="ActivityList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="views:AiActivityRow">
+                                <StackPanel Margin="0,3,12,3">
+                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="12" />
+                                    <TextBlock Classes="caption" Text="{Binding When}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+
+            <TextBlock Classes="caption" TextWrapping="Wrap"
+                       Text="An AI app sees the name, size, site and progress of the files it asked for. It never sees your other downloads, full links, browser sign-ins or licence, and it cannot open files or change settings. What it sees may go to the company behind it." />
+
+            <Button Content="Close" MinWidth="90" HorizontalAlignment="Right" Click="OnClose" IsCancel="True" />
+        </StackPanel>
+    </ScrollViewer>
+</Window>

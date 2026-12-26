@@ -108,7 +108,7 @@ public partial class App : Application
             var licenseStore = new DpapiLicenseStore(AppPaths.LicenseFile);
             // DPAPI-encrypted, current-user store for the browser sign-in of downloads that need one.
             var secretStore = new WindowsSecretStore(Path.Combine(AppPaths.Root, "secrets"));
-            Host = AppHost.CreateAsync(notifier, licenseStore, new SevenZipArchiveExtractor(), secretStore)
+            Host = AppHost.CreateAsync(notifier, licenseStore, new SevenZipArchiveExtractor(), secretStore, new WindowsUserPath())
                 .GetAwaiter().GetResult();
 
             // Finish what an update left for the app to do (swap in the new native host, remove the
@@ -157,6 +157,9 @@ public partial class App : Application
                 _phoneLinks = new PhoneLinkHandler(Host, phoneLinks, prompts);
                 _phoneLinks.Start();
             }
+
+            // In the background: it may download an update for its helper.
+            _ = Host.AiApps?.StartAsync(new AiPromptView());
 
             if (updateOutcome is not null)
             {

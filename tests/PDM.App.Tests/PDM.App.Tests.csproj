@@ -30,6 +30,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\PDM.App.Core\PDM.App.Core.csproj" />
     <ProjectReference Include="..\..\src\PDM.Core\PDM.Core.csproj" />
+    <ProjectReference Include="..\..\src\PDM.Agent\PDM.Agent.csproj" />
+    <ProjectReference Include="..\..\src\PDM.Platform.Windows\PDM.Platform.Windows.csproj" />
     <ProjectReference Include="..\..\src\PDM.Infrastructure\PDM.Infrastructure.csproj" />
     <ProjectReference Include="..\PDM.TestSupport\PDM.TestSupport.csproj" />
   </ItemGroup>

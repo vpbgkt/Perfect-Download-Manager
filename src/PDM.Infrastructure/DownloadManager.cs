@@ -395,6 +395,9 @@ public sealed class DownloadManager : IAsyncDisposable
         return _settings.ResolveCategoryFolder(ClassifyDownload(url, fileName, probedInfo));
     }
 
+    /// <summary>The main download folder, which holds the category folders unless the user moved one.</summary>
+    public string DownloadsRoot => _settings.DefaultDownloadDirectory;
+
     private static DownloadCategory ClassifyDownload(Uri url, string? fileName, RemoteFileInfo? probedInfo) =>
         CategoryClassifier.Classify(fileName ?? probedInfo?.SuggestedFileName ?? url.AbsolutePath);
 
