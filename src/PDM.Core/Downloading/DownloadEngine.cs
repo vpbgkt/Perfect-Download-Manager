@@ -26,6 +26,8 @@ public sealed class DownloadEngine
     private readonly HttpClient _client;
     private readonly DownloadOptions _defaultOptions;
     private readonly IHttpSessionFactory? _sessions;
+    private readonly HttpClient? _publicOnlyClient;
+    private readonly RemoteFileInspector? _publicOnlyInspector;
 
     /// <param name="inspector">Probes URLs.</param>
     /// <param name="stateStore">Persists resumable state.</param>
@@ -35,12 +37,17 @@ public sealed class DownloadEngine
     /// Creates per-download clients for sign-in downloads. Null runs every download on the shared
     /// client (sessions are then ignored), which is what the CLI and most tests want.
     /// </param>
+    /// <param name="publicOnlyClient">
+    /// The client for downloads an AI app asked for (see <see cref="PublicOnlyHandler"/>). Without it such
+    /// downloads are refused.
+    /// </param>
     public DownloadEngine(
         IRemoteFileInspector inspector,
         IDownloadStateStore stateStore,
         HttpClient client,
         DownloadOptions? defaultOptions = null,
-        IHttpSessionFactory? sessions = null)
+        IHttpSessionFactory? sessions = null,
+        HttpClient? publicOnlyClient = null)
     {
         _inspector = inspector ?? throw new ArgumentNullException(nameof(inspector));
         _stateStore = stateStore ?? throw new ArgumentNullException(nameof(stateStore));
@@ -48,6 +55,21 @@ public sealed class DownloadEngine
         _defaultOptions = defaultOptions ?? new DownloadOptions();
         _defaultOptions.Validate();
         _sessions = sessions;
+        _publicOnlyClient = publicOnlyClient;
+        _publicOnlyInspector = publicOnlyClient is null ? null : new RemoteFileInspector(publicOnlyClient);
+    }
+
+    private const string NoPublicOnlyClient = "This engine was not set up for downloads from AI apps.";
+
+    /// <summary>
+    /// Probes a link an AI app supplied. Throws <see cref="LinkNotAllowedException"/> when it leads to this
+    /// PC or its network.
+    /// </summary>
+    public Task<RemoteFileInfo> InspectForAppAsync(Uri url, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        return (_publicOnlyInspector ?? throw new InvalidOperationException(NoPublicOnlyClient))
+            .InspectAsync(url, referrer: null, cancellationToken);
     }
 
     /// <summary>
@@ -93,7 +115,7 @@ public sealed class DownloadEngine
         RemoteFileInfo info = await _inspector.InspectAsync(url, referrer, session, cancellationToken).ConfigureAwait(false);
         return await PrepareFromInfoAsync(
                 url, info, destinationDirectory, fileNameOverride, category, overwritePolicy,
-                allowWebPage, options, referrer, session, cancellationToken)
+                allowWebPage, options, referrer, session, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -114,6 +136,7 @@ public sealed class DownloadEngine
         DownloadOptions? options = null,
         string? referrer = null,
         BrowserSession? session = null,
+        Guid? id = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(url);
@@ -161,6 +184,7 @@ public sealed class DownloadEngine
 
         var state = new DownloadState
         {
+            Id = id ?? Guid.NewGuid(),
             // Persist URLs via AbsoluteUri, NOT ToString(). Uri.ToString() is a display form that
             // unescapes percent-encoded reserved characters (e.g. "%3A" -> ":"), which silently
             // corrupts signed download tokens such as Google Drive's "&at=...%3A..." parameter when
@@ -260,7 +284,10 @@ public sealed class DownloadEngine
         DownloadOptions effective = options ?? _defaultOptions;
         if (!state.UsesBrowserSession || session is not { HasCookies: true } || _sessions is null)
         {
-            var worker = new DownloadWorker(state, effective, _client, _stateStore, progress, globalLimiter);
+            HttpClient client = state.RequestedByApp is null
+                ? _client
+                : _publicOnlyClient ?? throw new InvalidOperationException(NoPublicOnlyClient);
+            var worker = new DownloadWorker(state, effective, client, _stateStore, progress, globalLimiter);
             return worker.RunAsync(cancellationToken);
         }
 

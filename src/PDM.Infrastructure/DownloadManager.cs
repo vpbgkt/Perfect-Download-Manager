@@ -407,6 +407,8 @@ public sealed class DownloadManager : IAsyncDisposable
     /// <para><paramref name="session"/> is the browser's sign-in from a capture. It is kept (encrypted)
     /// only when the probe needed it; pass the session the <paramref name="probedInfo"/> was probed
     /// with.</para>
+    /// <para><paramref name="app"/> is set when a connected AI app asked for the download. It needs
+    /// <paramref name="probedInfo"/> from <see cref="InspectForAppAsync"/>.</para>
     /// </summary>
     public async Task<ManagedDownload> AddAsync(
         Uri url,
@@ -420,9 +422,15 @@ public sealed class DownloadManager : IAsyncDisposable
         OverwritePolicy? overwritePolicy = null,
         RemoteFileInfo? probedInfo = null,
         BrowserSession? session = null,
+        AppDownloadRequest? app = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(url);
+        if (app is not null && (probedInfo is null || session is not null))
+        {
+            throw new ArgumentException(
+                "A download from an AI app needs a guarded probe and never uses the browser's sign-in.", nameof(app));
+        }
 
         DownloadOptions options = BuildOptions();
 
@@ -435,13 +443,16 @@ public sealed class DownloadManager : IAsyncDisposable
             ? await _engine.PrepareFromInfoAsync(
                     url, probedInfo, destDir, fileNameOverride, chosenCategory,
                     overwritePolicy ?? _settings.OverwritePolicy, allowWebPage, options, referrer, session,
-                    cancellationToken)
+                    app?.Id, cancellationToken)
                 .ConfigureAwait(false)
             : await _engine.PrepareAsync(
                     url, destDir, fileNameOverride, chosenCategory,
                     overwritePolicy ?? _settings.OverwritePolicy, allowWebPage, options, referrer, session,
                     cancellationToken)
                 .ConfigureAwait(false);
+
+        state.RequestedByApp = app?.AppId;
+        state.RequiredSha256 = app?.RequiredSha256;
 
         // Known before the download becomes visible to the scheduler, so its first run has the session.
         _sessions[state.Id] = state.UsesBrowserSession ? session : null;
@@ -472,6 +483,13 @@ public sealed class DownloadManager : IAsyncDisposable
 
         return managed;
     }
+
+    /// <summary>
+    /// Looks at a link an AI app supplied, without adding it. Throws
+    /// <see cref="PDM.Core.Net.LinkNotAllowedException"/> when it leads to this PC or its network.
+    /// </summary>
+    public Task<RemoteFileInfo> InspectForAppAsync(Uri url, CancellationToken cancellationToken = default) =>
+        _engine.InspectForAppAsync(url, cancellationToken);
 
     /// <summary>Marks a download to resume if it is paused or failed and wakes the scheduler.</summary>
     public async Task ResumeAsync(Guid id, CancellationToken cancellationToken = default)
@@ -993,7 +1011,8 @@ public sealed class DownloadManager : IAsyncDisposable
     private async Task RunPostDownloadHookAsync(ManagedDownload managed)
     {
         string? command = _settings.PostDownloadCommand;
-        if (managed.State.Status != DownloadStatus.Completed || string.IsNullOrWhiteSpace(command))
+        if (managed.State.Status != DownloadStatus.Completed || string.IsNullOrWhiteSpace(command) ||
+            managed.State.RequestedByApp is not null)
         {
             return;
         }
@@ -1267,7 +1286,9 @@ public sealed class DownloadManager : IAsyncDisposable
         RemoteFileInfo info;
         try
         {
-            info = await _engine.InspectAsync(source, state.Referrer, session, cancellationToken).ConfigureAwait(false);
+            info = state.RequestedByApp is null || session is not null
+                ? await _engine.InspectAsync(source, state.Referrer, session, cancellationToken).ConfigureAwait(false)
+                : await _engine.InspectForAppAsync(source, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {

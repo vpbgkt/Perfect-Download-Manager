@@ -24,4 +24,8 @@
     <PackageReference Include="System.Net.Http.WinHttpHandler" Version="10.0.16" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="PDM.Core.Tests" />
+  </ItemGroup>
+
 </Project>

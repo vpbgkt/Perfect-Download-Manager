@@ -64,6 +64,27 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
         await using SqliteCommand cmd = connection.CreateCommand();
         cmd.CommandText = schema;
         await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+        // Columns added after the first release. Older versions of PDM ignore them.
+        await AddColumnIfMissingAsync(connection, "RequiredSha256", cancellationToken).ConfigureAwait(false);
+        await AddColumnIfMissingAsync(connection, "RequestedByApp", cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task AddColumnIfMissingAsync(
+        SqliteConnection connection, string column, CancellationToken cancellationToken)
+    {
+        await using SqliteCommand check = connection.CreateCommand();
+        check.CommandText = "SELECT COUNT(*) FROM pragma_table_info('downloads') WHERE name = $name";
+        check.Parameters.AddWithValue("$name", column);
+        if (Convert.ToInt64(await check.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                System.Globalization.CultureInfo.InvariantCulture) > 0)
+        {
+            return;
+        }
+
+        await using SqliteCommand add = connection.CreateCommand();
+        add.CommandText = $"ALTER TABLE downloads ADD COLUMN {column} TEXT NULL";
+        await add.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -77,11 +98,11 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
             INSERT INTO downloads (
                 Id, SourceUrl, EffectiveUrl, DestinationPath, TotalBytes, SupportsRanges,
                 ETag, LastModified, Status, Category, CustomCategory, ErrorMessage,
-                CreatedUtc, CompletedUtc, BytesDownloaded, Segments)
+                CreatedUtc, CompletedUtc, BytesDownloaded, Segments, RequiredSha256, RequestedByApp)
             VALUES (
                 $id, $src, $eff, $dst, $total, $ranges,
                 $etag, $lm, $status, $cat, $custom, $err,
-                $created, $completed, $bytes, $segments)
+                $created, $completed, $bytes, $segments, $sha256, $app)
             ON CONFLICT(Id) DO UPDATE SET
                 SourceUrl=excluded.SourceUrl,
                 EffectiveUrl=excluded.EffectiveUrl,
@@ -96,7 +117,9 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
                 ErrorMessage=excluded.ErrorMessage,
                 CompletedUtc=excluded.CompletedUtc,
                 BytesDownloaded=excluded.BytesDownloaded,
-                Segments=excluded.Segments;
+                Segments=excluded.Segments,
+                RequiredSha256=excluded.RequiredSha256,
+                RequestedByApp=excluded.RequestedByApp;
         ";
 
         await using SqliteCommand cmd = connection.CreateCommand();
@@ -206,6 +229,8 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
         cmd.Parameters.AddWithValue("$bytes", state.BytesDownloaded);
         cmd.Parameters.AddWithValue("$segments",
             JsonSerializer.Serialize(state.Segments, PdmCoreJsonContext.Default.ListDownloadSegment));
+        cmd.Parameters.AddWithValue("$sha256", (object?)state.RequiredSha256 ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$app", (object?)state.RequestedByApp ?? DBNull.Value);
     }
 
     private static async Task<IReadOnlyList<DownloadState>> ReadAllAsync(
@@ -219,6 +244,12 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
         }
 
         return result;
+    }
+
+    private static string? ReadText(IDataRecord reader, string column)
+    {
+        int ordinal = reader.GetOrdinal(column);
+        return reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
     }
 
     private static DownloadState Read(IDataRecord reader)
@@ -255,6 +286,8 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
                 : DateTimeOffset.Parse(reader.GetString(reader.GetOrdinal("CompletedUtc")),
                     System.Globalization.CultureInfo.InvariantCulture,
                     System.Globalization.DateTimeStyles.RoundtripKind),
+            RequiredSha256 = ReadText(reader, "RequiredSha256"),
+            RequestedByApp = ReadText(reader, "RequestedByApp"),
             Segments = JsonSerializer.Deserialize(
                 reader.GetString(reader.GetOrdinal("Segments")),
                 PdmCoreJsonContext.Default.ListDownloadSegment) ?? new List<DownloadSegment>()

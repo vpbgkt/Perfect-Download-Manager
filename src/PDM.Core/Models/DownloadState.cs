@@ -69,6 +69,21 @@ public sealed class DownloadState
     /// </summary>
     public string? ExpectedDigestValue { get; set; }
 
+    /// <summary>
+    /// SHA-256 (lowercase hex) given by whoever asked for the download, or null. Unlike
+    /// <see cref="ExpectedDigestValue"/>, which is whatever the server happens to publish, this is a
+    /// condition: a file that does not match it is never delivered.
+    /// </summary>
+    public string? RequiredSha256 { get; set; }
+
+    /// <summary>
+    /// The connected AI app that asked for this download, or null when the user did. Such a download only
+    /// reaches the public internet (see <see cref="Net.PublicOnlyHandler"/>), never uses the browser's
+    /// sign-in unless the user refreshes its link from the browser, and does not run the user's
+    /// after-download command.
+    /// </summary>
+    public string? RequestedByApp { get; set; }
+
     /// <summary>Current lifecycle status.</summary>
     public DownloadStatus Status { get; set; } = DownloadStatus.Queued;
 

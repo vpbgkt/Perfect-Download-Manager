@@ -53,6 +53,37 @@ public sealed class SqliteDownloadRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task A_catalog_from_an_older_version_keeps_its_downloads_and_learns_who_asked()
+    {
+        var repo = new SqliteDownloadRepository(_dbPath);
+        await repo.InitializeAsync();
+        DownloadState old = MakeState();
+        await repo.UpsertAsync(old);
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_dbPath}"))
+        {
+            // The table as versions up to 1.5.5 made it.
+            await connection.OpenAsync();
+            await using Microsoft.Data.Sqlite.SqliteCommand cmd = connection.CreateCommand();
+            cmd.CommandText = "ALTER TABLE downloads DROP COLUMN RequiredSha256; ALTER TABLE downloads DROP COLUMN RequestedByApp;";
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        var upgraded = new SqliteDownloadRepository(_dbPath);
+        await upgraded.InitializeAsync();
+        await upgraded.InitializeAsync(); // every start
+        DownloadState asked = MakeState();
+        asked.RequiredSha256 = new string('a', 64);
+        asked.RequestedByApp = "cursor";
+        await upgraded.UpsertAsync(asked);
+
+        DownloadState? loadedOld = await upgraded.GetAsync(old.Id);
+        DownloadState? loaded = await upgraded.GetAsync(asked.Id);
+        Assert.Null(loadedOld!.RequestedByApp);
+        Assert.Equal(asked.RequiredSha256, loaded!.RequiredSha256);
+        Assert.Equal("cursor", loaded.RequestedByApp);
+    }
+
+    [Fact]
     public async Task Upsert_TwiceOnSameId_UpdatesRow()
     {
         var repo = new SqliteDownloadRepository(_dbPath);

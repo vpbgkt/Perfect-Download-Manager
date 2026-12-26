@@ -43,12 +43,13 @@ public sealed class HttpClientProvider : IHttpSessionFactory, IDisposable
     public const string DefaultUserAgent = "PerfectDownloadManager/1.0 (Windows)";
 
     /// <summary>Matches the previous SocketsHttpHandler.MaxConnectionsPerServer so many segments run in parallel.</summary>
-    private const int MaxConnectionsPerServer = 64;
+    internal const int MaxConnectionsPerServer = 64;
 
     private readonly HttpMessageHandler _handler;
     private readonly HttpClient _client;
     private readonly IWebProxy? _proxy;
     private readonly string _userAgent;
+    private readonly Lazy<HttpClient> _publicOnly;
     private bool _disposed;
 
     public HttpClientProvider(IWebProxy? proxy = null, string? userAgent = null)
@@ -65,6 +66,13 @@ public sealed class HttpClientProvider : IHttpSessionFactory, IDisposable
         };
 
         ApplyDefaultHeaders(_client, _userAgent);
+
+        _publicOnly = new Lazy<HttpClient>(() =>
+        {
+            var client = new HttpClient(new PublicOnlyHandler(_proxy)) { Timeout = Timeout.InfiniteTimeSpan };
+            ApplyDefaultHeaders(client, _userAgent);
+            return client;
+        });
     }
 
     /// <summary>
@@ -137,14 +145,16 @@ public sealed class HttpClientProvider : IHttpSessionFactory, IDisposable
     /// handler sends only the cookies that match each request's host and path, including on every
     /// redirect hop, and stores cookies the server sets.
     /// </param>
-    public static HttpMessageHandler CreateHandler(IWebProxy? proxy = null, CookieContainer? cookies = null)
+    /// <param name="followRedirects">False when the caller follows redirects itself.</param>
+    public static HttpMessageHandler CreateHandler(
+        IWebProxy? proxy = null, CookieContainer? cookies = null, bool followRedirects = true)
     {
         if (OperatingSystem.IsWindows())
         {
             // WinHTTP path — the fix for CDN TLS-fingerprint 403s (see class remarks).
             var winHttp = new WinHttpHandler
             {
-                AutomaticRedirection = true,
+                AutomaticRedirection = followRedirects,
                 MaxAutomaticRedirections = 10,
                 AutomaticDecompression = DecompressionMethods.None,
                 MaxConnectionsPerServer = MaxConnectionsPerServer,
@@ -190,7 +200,7 @@ public sealed class HttpClientProvider : IHttpSessionFactory, IDisposable
         // Non-Windows fallback (dev/CI only). Not exercised by the shipping Windows product.
         var sockets = new SocketsHttpHandler
         {
-            AllowAutoRedirect = true,
+            AllowAutoRedirect = followRedirects,
             MaxAutomaticRedirections = 10,
             AutomaticDecompression = DecompressionMethods.None,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
@@ -221,6 +231,19 @@ public sealed class HttpClientProvider : IHttpSessionFactory, IDisposable
         }
     }
 
+    /// <summary>
+    /// Like <see cref="Client"/>, but refuses links that lead to this PC or its network. For links that
+    /// did not come from the user.
+    /// </summary>
+    public HttpClient PublicOnlyClient
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return _publicOnly.Value;
+        }
+    }
+
     public void Dispose()
     {
         if (_disposed)
@@ -231,5 +254,9 @@ public sealed class HttpClientProvider : IHttpSessionFactory, IDisposable
         _disposed = true;
         _client.Dispose();
         _handler.Dispose();
+        if (_publicOnly.IsValueCreated)
+        {
+            _publicOnly.Value.Dispose();
+        }
     }
 }

@@ -1386,8 +1386,12 @@ public sealed class DownloadWorker
         // Skipped silently when the server advertised none (the common case), so this never prevents a
         // download from completing — it only adds certainty when the server gave us something to check.
         await VerifyContentDigestAsync(cancellationToken).ConfigureAwait(false);
+        await VerifyRequiredChecksumAsync(cancellationToken).ConfigureAwait(false);
 
         _state.Status = DownloadStatus.Assembling;
+
+        // Before the move, so the file is never in the user's folder without the mark. Moving keeps it.
+        InternetMark.Apply(PartPath, _state.EffectiveUrl);
 
         // Atomically move the completed part file to its final destination. The overwrite overload
         // replaces any existing file in a single operation, so a failure can never leave the user
@@ -1546,6 +1550,49 @@ public sealed class DownloadWorker
         await SaveStateSafelyAsync().ConfigureAwait(false);
         throw new DownloadException(_state.ErrorMessage);
     }
+
+    /// <summary>
+    /// Checks the file against <see cref="DownloadState.RequiredSha256"/>. Unlike the server's own digest
+    /// this is not optional: a file that cannot be checked is not delivered either.
+    /// </summary>
+    private async Task VerifyRequiredChecksumAsync(CancellationToken cancellationToken)
+    {
+        if (_state.RequiredSha256 is not { } required)
+        {
+            return;
+        }
+
+        string problem;
+        try
+        {
+            string computed = await ContentDigest
+                .ComputeBase64Async(PartPath, ContentDigest.Sha256, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+            if (ContentDigest.Matches(required, computed, ContentDigest.Sha256))
+            {
+                return;
+            }
+
+            // Only now: a file that merely could not be read is kept, so resuming checks it again.
+            ResetPlanForCleanRetry();
+            problem = ChecksumMismatchMessage;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            problem = "The file could not be read back to check it, so it was not saved. Try resuming the download.";
+        }
+
+        _state.Status = DownloadStatus.Failed;
+        _state.ErrorMessage = problem;
+        _state.CompletedUtc = DateTimeOffset.UtcNow;
+        await SaveStateSafelyAsync().ConfigureAwait(false);
+        throw new DownloadException(problem);
+    }
+
+    /// <summary>The error of a download that did not match <see cref="DownloadState.RequiredSha256"/>.</summary>
+    public const string ChecksumMismatchMessage =
+        "The file does not match the checksum given for it, so it was not saved. " +
+        "It may have been changed, or the checksum may be for another version.";
 
     /// <summary>
     /// Discards the current plan and rebuilds a fresh one from byte 0, so a download that failed
@@ -1827,6 +1874,8 @@ public sealed class DownloadWorker
             LastModified = _state.LastModified,
             ExpectedDigestAlgorithm = _state.ExpectedDigestAlgorithm,
             ExpectedDigestValue = _state.ExpectedDigestValue,
+            RequiredSha256 = _state.RequiredSha256,
+            RequestedByApp = _state.RequestedByApp,
             Status = _state.Status,
             Category = _state.Category,
             CustomCategory = _state.CustomCategory,

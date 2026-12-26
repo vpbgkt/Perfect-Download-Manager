@@ -210,7 +210,8 @@ public sealed class AppHost : IAppHost, IAsyncDisposable
 
         var inspector = new RemoteFileInspector(httpProvider);
         var stateStore = new JsonSidecarStateStore(AppPaths.StateDirectory);
-        var engine = new DownloadEngine(inspector, stateStore, httpProvider.Client, sessions: httpProvider);
+        var engine = new DownloadEngine(inspector, stateStore, httpProvider.Client, sessions: httpProvider,
+            publicOnlyClient: httpProvider.PublicOnlyClient);
         IBrowserSessionStore sessionStore = secretStore is null
             ? new InMemoryBrowserSessionStore()
             : new Services.SecretBrowserSessionStore(secretStore);
