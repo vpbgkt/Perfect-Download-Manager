@@ -11,8 +11,8 @@ using PDM.PhoneLinks;
 namespace PDM.App.Avalonia.Services;
 
 /// <summary>
-/// Acts on links that arrive from a paired phone: a page opens in the browser, a file opens PDM's prompt,
-/// and several links that waited together go into one list instead of opening many tabs at once.
+/// Shows links that arrive from a paired phone, and opens the ones the user picks: a page in the browser, a
+/// file in PDM's prompt. Nothing opens by itself.
 /// </summary>
 public sealed class PhoneLinkHandler : IDisposable
 {
@@ -24,7 +24,7 @@ public sealed class PhoneLinkHandler : IDisposable
     private readonly DownloadPrompts _prompts;
     private readonly ILogger _logger;
 
-    // The open list and its pin. Only touched on the UI thread.
+    // The open window and its pin. Only touched on the UI thread.
     private PhoneInboxWindow? _list;
     private AttentionPin? _listPin;
 
@@ -36,7 +36,7 @@ public sealed class PhoneLinkHandler : IDisposable
         _logger = host.LoggerFactory.CreateLogger("PDM.PhoneLinks");
     }
 
-    /// <summary>Starts receiving, and shows links left over from last time.</summary>
+    /// <summary>Starts receiving, and shows links the user did not get to see last time.</summary>
     public void Start()
     {
         _service.LinksArrived += OnLinksArrived;
@@ -45,7 +45,7 @@ public sealed class PhoneLinkHandler : IDisposable
             try
             {
                 await _service.StartAsync().ConfigureAwait(false);
-                if (_service.Inbox.Count > 0)
+                if (_service.Links.Any(l => l.IsNew))
                 {
                     ShowList();
                 }
@@ -57,22 +57,10 @@ public sealed class PhoneLinkHandler : IDisposable
         });
     }
 
-    private void OnLinksArrived(IReadOnlyList<PhoneLink> links)
-    {
-        if (links.Count == 1 && _service.Inbox.Count == 1)
-        {
-            _ = Task.Run(() => HandleAsync(links[0], userAsked: false));
-        }
-        else
-        {
-            ShowList();
-        }
-    }
+    private void OnLinksArrived(IReadOnlyList<PhoneLink> links) => ShowList();
 
-    /// <summary>Opens or downloads one link and takes it out of the inbox.</summary>
-    /// <param name="link">The link.</param>
-    /// <param name="userAsked">The user pressed Open, so a page is not held back to ask first.</param>
-    public async Task HandleAsync(PhoneLink link, bool userAsked)
+    /// <summary>Opens or downloads one link because the user asked for it.</summary>
+    public async Task OpenAsync(PhoneLink link)
     {
         try
         {
@@ -87,18 +75,12 @@ public sealed class PhoneLinkHandler : IDisposable
             {
                 PromptOutcome outcome = await _prompts.ShowNewDownloadAsync(link.Url, suggestedFileName: null,
                     directory: null, referrer: null, info, session: null, link.PhoneName).ConfigureAwait(false);
-                if (outcome == PromptOutcome.Busy)
+                if (outcome is PromptOutcome.Busy or PromptOutcome.Declined)
                 {
-                    ShowList(); // it stays there until the user gets to it
-                    return;
+                    return; // it stays in the list as it was
                 }
 
                 openInBrowser = outcome == PromptOutcome.OpenInBrowser;
-            }
-            else if (_host.Settings.AskBeforeOpeningPhoneLinks && !userAsked)
-            {
-                ShowList();
-                return;
             }
             else
             {
@@ -110,13 +92,13 @@ public sealed class PhoneLinkHandler : IDisposable
                 OpenInBrowser(link.Url);
             }
 
-            await _service.RemoveLinkAsync(link.Id).ConfigureAwait(false);
+            await _service.MarkOpenedAsync(link.Id).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "A link from the phone could not be opened.");
             DownloadPrompts.ReportFailure("Could not open the link from your phone",
-                "It is still in the list, so you can try again: More, Send links from phone.");
+                "It is still in the list, so you can try again: Add download, Send links from phone.");
         }
     }
 
@@ -148,17 +130,21 @@ public sealed class PhoneLinkHandler : IDisposable
         }
     }
 
-    /// <summary>Shows the waiting links in front of the user, or brings the open list back.</summary>
-    public void ShowList() => Dispatcher.UIThread.Post(() =>
+    /// <summary>Shows the new links in front of the user, or brings the open window back.</summary>
+    private void ShowList() => Dispatcher.UIThread.Post(() =>
     {
         if (_list is not null)
         {
-            _list.Show(_service.Inbox); // also makes an Open button that had to wait usable again
             _listPin?.Raise();
             return;
         }
 
-        var window = new PhoneInboxWindow(_service, link => _ = Task.Run(() => HandleAsync(link, userAsked: true)));
+        if (!_service.Links.Any(l => l.IsNew))
+        {
+            return; // opened or removed in PDM's own window meanwhile
+        }
+
+        var window = new PhoneInboxWindow(_service, link => Task.Run(() => OpenAsync(link)));
         window.Closed += (_, _) => (_list, _listPin) = (null, null);
         (_list, _listPin) = (window, new AttentionPin(window));
         _ = _listPin.ShowUnownedAsync();

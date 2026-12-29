@@ -257,6 +257,8 @@
                             <MenuFlyout>
                                 <MenuItem Header="Add download..." Click="OnAddDownload" />
                                 <MenuItem Header="Bulk add..." Click="OnBulkAdd" />
+                                <Separator />
+                                <MenuItem Header="Send links from phone..." Click="OnPhoneLinks" />
                             </MenuFlyout>
                         </SplitButton.Flyout>
                     </SplitButton>
@@ -319,7 +321,6 @@
                             <MenuItem Header="Settings" Click="OnOpenSettings" />
                             <MenuItem Header="License" Click="OnOpenLicense" />
                             <MenuItem Header="Browser setup" Click="OnBrowserSetup" />
-                            <MenuItem Header="Send links from phone" Click="OnPhoneLinks" />
                             <MenuItem Header="AI apps" Click="OnAiApps" />
                             <MenuItem Header="Check for updates" Click="OnCheckForUpdates" />
                             <Separator />

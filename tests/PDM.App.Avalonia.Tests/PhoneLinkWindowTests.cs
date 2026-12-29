@@ -13,7 +13,7 @@ using PDM.PhoneLinks.Tests;
 
 namespace PDM.App.Avalonia.Tests;
 
-/// <summary>Pairing a phone, the list of phones, and the list of links that waited.</summary>
+/// <summary>Pairing a phone, the list of phones, and the links that arrive.</summary>
 public sealed class PhoneLinkWindowTests : IAsyncLifetime
 {
     private readonly string _settingsPath = Path.Combine(Path.GetTempPath(), $"pdm-phone-{Guid.NewGuid():N}.json");
@@ -75,36 +75,61 @@ public sealed class PhoneLinkWindowTests : IAsyncLifetime
     {
         PhoneLinksWindow window = Open();
 
-        window.GetLogicalDescendants().OfType<CheckBox>().Single(c => c.Name == "AskBox").IsChecked = true;
+        window.GetLogicalDescendants().OfType<CheckBox>().Single(c => c.Name == "KeepRunningBox").IsChecked = true;
 
-        Assert.True(_settings.AskBeforeOpeningPhoneLinks);
+        Assert.True(_settings.KeepRunning);
         await UntilAsync(() => File.Exists(_settingsPath));
         window.Close();
     }
 
     [AvaloniaFact]
-    public void Waiting_links_are_listed_and_open_only_when_asked()
+    public async Task Links_that_arrive_open_only_when_asked_and_stay_as_history()
     {
-        var opened = new List<PhoneLink>();
-        PhoneLink[] links =
-        [
-            new("1", new Uri("https://www.example.com/a-very-long-address/that-does-not-fit/on-one-line/of-this-window/index.html?id=1"), "Pixel 9", DateTimeOffset.Now),
-            new("2", new Uri("https://example.org/setup.zip"), "Pixel 9", DateTimeOffset.Now)
-        ];
-        var window = new PhoneInboxWindow(_service, opened.Add);
-        window.Show(links);
+        await ReceiveAsync("https://www.example.com/a-very-long-address/that-does-not-fit/on-one-line/of-this-window/index.html?id=1",
+            "https://example.org/setup.zip");
+        var opened = new List<string>();
+        var window = new PhoneInboxWindow(_service, link =>
+        {
+            opened.Add(link.Url.Host);
+            return _service.MarkOpenedAsync(link.Id);
+        });
         UiSnapshot.ApplyAppTheme(window);
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
         Assert.Empty(opened);
-        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "2 links from your phone");
+        Assert.Equal("2 new links from your phone", Text(window, "HeadingText"));
         UiSnapshot.Save(window, "phone-inbox");
 
-        window.GetVisualDescendants().OfType<Button>().Last(b => b.Content as string == "Open")
-            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert.Equal(["2"], opened.Select(l => l.Id));
+        Press(window, "Open"); // the newest comes first
+        await UntilAsync(() => Text(window, "HeadingText") == "New link from your phone");
+        Assert.Equal(["example.org"], opened);
+        Assert.True(window.IsVisible);
+        Assert.Single(Buttons(window, "Open again"));
+        UiSnapshot.Save(window, "phone-inbox-one-opened");
+
+        Press(window, "Remove");
+        await UntilAsync(() => !window.IsVisible); // nothing new is left to decide
+        Assert.Equal("example.org", Assert.Single(_service.Links).Url.Host);
+        Assert.NotNull(_service.Links[0].Opened);
+    }
+
+    [AvaloniaFact]
+    public async Task Closing_the_window_opens_nothing_and_keeps_the_links()
+    {
+        await ReceiveAsync("https://example.com/1", "https://example.com/2");
+        var window = new PhoneInboxWindow(_service, _ => throw new InvalidOperationException("Nobody asked for it."));
+        window.Show();
+
         window.Close();
+        await UntilAsync(() => _service.Links.All(l => !l.IsNew));
+
+        PhoneLinksWindow recent = Open();
+        Assert.Equal(2, Buttons(recent, "Open").Count());
+        UiSnapshot.Save(recent, "phone-links-recent");
+        Press(recent, "Clear");
+        await UntilAsync(() => _service.Links.Count == 0 && !Buttons(recent, "Open").Any());
+        recent.Close();
     }
 
     [AvaloniaFact]
@@ -123,11 +148,29 @@ public sealed class PhoneLinkWindowTests : IAsyncLifetime
 
     private PhoneLinksWindow Open()
     {
-        var window = new PhoneLinksWindow(_service, _settings, new JsonSettingsStore(_settingsPath));
+        var window = new PhoneLinksWindow(_service, _settings, new JsonSettingsStore(_settingsPath), _ => Task.CompletedTask);
         UiSnapshot.ApplyAppTheme(window);
         window.Show();
         return window;
     }
+
+    /// <summary>Pairs a phone and lets it send these links.</summary>
+    private async Task ReceiveAsync(params string[] links)
+    {
+        PhonePairing pairing = await _service.BeginPairingAsync();
+        var phone = new FakePhone(pairing.Address.Fragment);
+        _relay.Push(phone.Answer("Pixel 9"));
+        await UntilAsync(() => _service.Phones.Count == 1);
+        _relay.PushLinks(links.Select((link, i) => phone.Link(link, $"link-{i}")).ToArray());
+        await UntilAsync(() => _service.Links.Count == links.Length);
+    }
+
+    /// <summary>The buttons with this text that the user can see.</summary>
+    private static IEnumerable<Button> Buttons(Window window, string content) =>
+        window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Content as string == content);
+
+    private static void Press(Window window, string content) =>
+        Buttons(window, content).First().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
     private Uri LastAddress() => _service.CurrentPairing!.Address;
 

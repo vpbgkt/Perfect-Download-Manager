@@ -24,8 +24,8 @@ public enum PhoneLinkConnection
 /// Receives links from the user's paired phones. Connects to the relay only while at least one phone is
 /// paired or a pairing code is on the screen; PDM contacts nothing for people who do not use this.
 /// <para>
-/// A link is written to the (encrypted) inbox before the relay is told to delete its copy, and stays there
-/// until <see cref="RemoveLinkAsync"/>, so a crash or a restart in between loses nothing.
+/// A link is stored (encrypted) before the relay is told to delete its copy, so a crash or a restart in
+/// between loses nothing. The last <see cref="KeptLinks"/> stay as a history the user can go back to.
 /// </para>
 /// </summary>
 public sealed class PhoneLinkService : IAsyncDisposable
@@ -35,7 +35,10 @@ public sealed class PhoneLinkService : IAsyncDisposable
 
     private const string SecretName = "phone-links";
     private const int MaxUrlLength = 8000;
-    private const int MaxInbox = 200;
+    private const int MaxNewLinks = 200;
+
+    /// <summary>How many links the history holds. Links the user has not seen yet are kept beyond that.</summary>
+    public const int KeptLinks = 10;
 
     // The relay deletes expired links by its own clock. This is a second check by the PC's clock, with
     // room for a phone or PC whose clock is a bit off.
@@ -61,7 +64,7 @@ public sealed class PhoneLinkService : IAsyncDisposable
 
     // Copies the UI can read at any time, replaced whenever _state is saved.
     private volatile IReadOnlyList<PairedPhone> _phones = [];
-    private volatile IReadOnlyList<PhoneLink> _inbox = [];
+    private volatile IReadOnlyList<PhoneLink> _links = [];
 
     /// <param name="secrets">Encrypted storage for the paired phones' keys.</param>
     /// <param name="logger">Diagnostics. Links are never logged, only their number.</param>
@@ -89,10 +92,10 @@ public sealed class PhoneLinkService : IAsyncDisposable
     /// <summary>The code on the screen, for the tests that play the phone.</summary>
     internal PhonePairing? CurrentPairing => _pairing;
 
-    /// <summary>The phones, waiting links, pairing or connection changed. Raised on a background thread.</summary>
+    /// <summary>The phones, links, pairing or connection changed. Raised on a background thread.</summary>
     public event Action? Changed;
 
-    /// <summary>New links arrived together. Raised on a background thread; they are already in <see cref="Inbox"/>.</summary>
+    /// <summary>New links arrived together. Raised on a background thread; they are already in <see cref="Links"/>.</summary>
     public event Action<IReadOnlyList<PhoneLink>>? LinksArrived;
 
     /// <summary>A phone answered the code on the screen. Raised on a background thread.</summary>
@@ -102,8 +105,8 @@ public sealed class PhoneLinkService : IAsyncDisposable
 
     public IReadOnlyList<PairedPhone> Phones => _phones;
 
-    /// <summary>Links the user has not opened or removed yet, oldest first.</summary>
-    public IReadOnlyList<PhoneLink> Inbox => _inbox;
+    /// <summary>The last links, newest first.</summary>
+    public IReadOnlyList<PhoneLink> Links => _links;
 
     /// <summary>Loads the paired phones and, when there are any, starts receiving in the background.</summary>
     public async Task StartAsync(CancellationToken cancellationToken = default)
@@ -248,16 +251,32 @@ public sealed class PhoneLinkService : IAsyncDisposable
         Changed?.Invoke();
     }
 
-    /// <summary>Takes a link out of the inbox: the user opened, downloaded or removed it.</summary>
-    public async Task RemoveLinkAsync(string linkId)
+    /// <summary>Notes that the user opened or downloaded a link.</summary>
+    public Task MarkOpenedAsync(string linkId) =>
+        ChangeLinksAsync(l => l.Id == linkId, l => l with { IsNew = false, Opened = _time.GetUtcNow() });
+
+    /// <summary>Notes that the user has seen these links, whether they opened them or not.</summary>
+    public Task MarkSeenAsync(IReadOnlySet<string> linkIds) =>
+        ChangeLinksAsync(l => l.IsNew && linkIds.Contains(l.Id), l => l with { IsNew = false });
+
+    /// <summary>Takes a link out of the list.</summary>
+    public Task RemoveLinkAsync(string linkId) => ChangeLinksAsync(l => l.Id == linkId, _ => null);
+
+    /// <summary>Empties the list.</summary>
+    public Task ClearLinksAsync() => ChangeLinksAsync(_ => true, _ => null);
+
+    /// <summary>Changes the links that match, or removes those for which <paramref name="change"/> returns null.</summary>
+    private async Task ChangeLinksAsync(Predicate<StoredLink> match, Func<StoredLink, StoredLink?> change)
     {
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (_state.Inbox.RemoveAll(l => l.Id == linkId) == 0)
+            if (!_state.Links.Exists(match))
             {
                 return;
             }
+
+            _state.Links = _state.Links.Select(l => match(l) ? change(l) : l).OfType<StoredLink>().ToList();
 
             await SaveAsync().ConfigureAwait(false);
         }
@@ -545,16 +564,18 @@ public sealed class PhoneLinkService : IAsyncDisposable
                 }
 
                 _state.Seen.Add(new SeenLink(link.Id, now + LongestExpiry + ClockSlack));
-                _state.Inbox.Add(stored);
+                _state.Links.Add(stored);
                 arrived.Add(ToLink(stored));
 
                 int phone = _state.Phones.FindIndex(p => p.Id == link.Phone);
                 _state.Phones[phone] = _state.Phones[phone] with { LastLink = now };
             }
 
-            if (_state.Inbox.Count > MaxInbox)
+            int tooMany = _state.Links.Count - KeptLinks;
+            _state.Links.RemoveAll(l => !l.IsNew && tooMany-- > 0); // the oldest come first
+            if (_state.Links.Count > MaxNewLinks)
             {
-                _state.Inbox.RemoveRange(0, _state.Inbox.Count - MaxInbox);
+                _state.Links.RemoveRange(0, _state.Links.Count - MaxNewLinks);
             }
 
             if (arrived.Count > 0)
@@ -632,12 +653,12 @@ public sealed class PhoneLinkService : IAsyncDisposable
     private void UpdateCopies()
     {
         _phones = _state.Phones.Select(ToPhone).ToArray();
-        _inbox = _state.Inbox.Select(ToLink).ToArray();
+        _links = _state.Links.Select(ToLink).Reverse().ToArray();
     }
 
     private static PairedPhone ToPhone(StoredPhone p) => new(p.Id, p.Name, p.Added, p.LastLink);
 
-    private static PhoneLink ToLink(StoredLink l) => new(l.Id, new Uri(l.Url), l.PhoneName, l.Sent);
+    private static PhoneLink ToLink(StoredLink l) => new(l.Id, new Uri(l.Url), l.PhoneName, l.Sent, l.IsNew, l.Opened);
 
     private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 

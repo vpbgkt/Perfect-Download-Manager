@@ -382,8 +382,6 @@ public sealed class AiRequestTests : IAsyncLifetime
         }
 
         Assert.Equal(AgentError.TooMany, (await _pdm.AddAsync(_key, "https://files.example/6.zip", wait: 0)).Error);
-        Assert.Single(_pdm.User.Questions); // one window at a time
-
         AgentReply last = new();
         for (int i = 0; i < 40 && last.Error is null; i++)
         {
@@ -391,6 +389,15 @@ public sealed class AiRequestTests : IAsyncLifetime
         }
 
         Assert.Equal(AgentError.TooMany, last.Error);
+
+        // One window at a time. The first opens in the background, so give it a moment, then look for a second.
+        for (int i = 0; i < 500 && _pdm.User.Questions.IsEmpty; i++)
+        {
+            await Task.Delay(10);
+        }
+
+        await Task.Delay(100);
+        Assert.Single(_pdm.User.Questions);
     }
 
     [Fact]

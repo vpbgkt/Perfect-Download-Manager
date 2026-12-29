@@ -3,35 +3,17 @@
         xmlns:views="using:PDM.App.Avalonia.Views"
         x:Class="PDM.App.Avalonia.Views.PhoneInboxWindow"
         Title="Links from your phone"
-        Width="560" SizeToContent="Height" MaxHeight="560"
+        Width="580" SizeToContent="Height" MaxHeight="560"
         CanResize="False" ShowInTaskbar="True"
         WindowStartupLocation="CenterScreen">
     <DockPanel Margin="20">
-        <TextBlock x:Name="HeadingText" DockPanel.Dock="Top" Classes="h2" Margin="0,0,0,10" />
+        <TextBlock x:Name="HeadingText" DockPanel.Dock="Top" Classes="h2" Margin="0,0,0,6" />
 
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,14,0,0">
             <Button Content="Remove all" MinWidth="100" Click="OnRemoveAll" />
             <Button Content="Close" MinWidth="90" Click="OnClose" IsCancel="True" />
         </StackPanel>
 
-        <ScrollViewer>
-            <ItemsControl x:Name="LinksList">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="views:PhoneLinkRow">
-                        <Border Padding="0,8" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource AppDividerBrush}">
-                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Address}" TextTrimming="CharacterEllipsis"
-                                               ToolTip.Tip="{Binding Address}" />
-                                    <TextBlock Classes="caption" Text="{Binding Detail}" />
-                                </StackPanel>
-                                <Button Grid.Column="1" Content="Open" Classes="brand" Click="OnOpen" />
-                                <Button Grid.Column="2" Content="Remove" Click="OnRemove" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+        <views:PhoneLinkList x:Name="Links" />
     </DockPanel>
 </Window>

@@ -114,12 +114,6 @@ public sealed class AppSettings
     public bool ConfirmBrowserDownloads { get; set; } = true;
 
     /// <summary>
-    /// When true, a page link sent from a paired phone waits in a list until the user opens it. When
-    /// false (the default) it opens in the browser as it arrives.
-    /// </summary>
-    public bool AskBeforeOpeningPhoneLinks { get; set; }
-
-    /// <summary>
     /// When true, PDM starts with Windows (in the notification area) and stays there when its window is
     /// closed, so links from a phone arrive at any time.
     /// </summary>

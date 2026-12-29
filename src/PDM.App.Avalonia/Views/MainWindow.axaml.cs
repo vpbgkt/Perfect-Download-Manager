@@ -805,12 +805,12 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Pairing a phone, and the phones already paired.</summary>
+    /// <summary>The last links from a phone, pairing, and the phones already paired.</summary>
     private void OnPhoneLinks(object? sender, RoutedEventArgs e)
     {
-        if (App.Host is { PhoneLinks: { } phoneLinks } host)
+        if (App.Host is { PhoneLinks: { } phoneLinks } host && Application.Current is App app)
         {
-            _ = new PhoneLinksWindow(phoneLinks, host.Settings, host.SettingsStore).ShowDialog(this);
+            _ = new PhoneLinksWindow(phoneLinks, host.Settings, host.SettingsStore, app.OpenPhoneLinkAsync).ShowDialog(this);
         }
     }
 

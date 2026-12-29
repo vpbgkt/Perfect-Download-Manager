@@ -5,43 +5,30 @@ using PDM.PhoneLinks;
 
 namespace PDM.App.Avalonia.Views;
 
-/// <summary>One waiting link in the list.</summary>
-public sealed record PhoneLinkRow(PhoneLink Link)
-{
-    public string Address => Link.Url.AbsoluteUri;
-
-    public string Detail => $"{Link.PhoneName}, {Link.Sent.ToLocalTime():d MMM, HH:mm}";
-}
-
 /// <summary>
-/// Links that arrived together, or that wait for the user. Nothing here opens by itself. The window closes
-/// when the last link is dealt with; closing it earlier keeps the rest.
+/// Appears when links arrive from a phone, so the user can choose which to open. Closes when every new link
+/// has been opened or removed. Closing it earlier keeps the rest in the list of recent links.
 /// </summary>
 public partial class PhoneInboxWindow : Window
 {
     private readonly PhoneLinkService? _service;
-    private readonly Action<PhoneLink> _open = static _ => { };
+
+    // What the user has had in front of them. A link that arrives while the window closes is not among them.
+    private readonly HashSet<string> _shown = [];
 
     public PhoneInboxWindow()
     {
         InitializeComponent();
     }
 
-    /// <param name="service">Holds the waiting links.</param>
-    /// <param name="open">Opens one link and, when that worked, takes it out of the inbox.</param>
-    public PhoneInboxWindow(PhoneLinkService service, Action<PhoneLink> open) : this()
+    /// <param name="service">Holds the links.</param>
+    /// <param name="open">Opens one link in the browser or in PDM.</param>
+    public PhoneInboxWindow(PhoneLinkService service, Func<PhoneLink, Task> open) : this()
     {
         _service = service;
-        _open = open;
         _service.Changed += OnServiceChanged;
-        Show(_service.Inbox);
-    }
-
-    /// <summary>Fills the list; also used by the tests.</summary>
-    internal void Show(IReadOnlyList<PhoneLink> links)
-    {
-        LinksList.ItemsSource = links.Select(l => new PhoneLinkRow(l)).ToArray();
-        HeadingText.Text = links.Count == 1 ? "1 link from your phone" : $"{links.Count} links from your phone";
+        Links.Follow(service, open);
+        UpdateHeading();
     }
 
     /// <inheritdoc />
@@ -51,45 +38,28 @@ public partial class PhoneInboxWindow : Window
         if (_service is not null)
         {
             _service.Changed -= OnServiceChanged;
+            _ = _service.MarkSeenAsync(_shown);
         }
     }
 
     private void OnServiceChanged() => Dispatcher.UIThread.Post(() =>
     {
-        IReadOnlyList<PhoneLink> links = _service!.Inbox;
-        if (links.Count == 0)
+        if (UpdateHeading() == 0)
         {
             Close();
-            return;
         }
-
-        Show(links);
     });
 
-    private void OnOpen(object? sender, RoutedEventArgs e)
+    /// <returns>How many links are new.</returns>
+    private int UpdateHeading()
     {
-        if (sender is Button { DataContext: PhoneLinkRow row } button)
-        {
-            button.IsEnabled = false; // the check before opening can take a moment
-            _open(row.Link);
-        }
+        PhoneLink[] added = _service!.Links.Where(l => l.IsNew).ToArray();
+        _shown.UnionWith(added.Select(l => l.Id));
+        HeadingText.Text = added.Length == 1 ? "New link from your phone" : $"{added.Length} new links from your phone";
+        return added.Length;
     }
 
-    private void OnRemove(object? sender, RoutedEventArgs e)
-    {
-        if ((sender as Control)?.DataContext is PhoneLinkRow row)
-        {
-            _ = _service?.RemoveLinkAsync(row.Link.Id);
-        }
-    }
-
-    private async void OnRemoveAll(object? sender, RoutedEventArgs e)
-    {
-        foreach (PhoneLink link in _service?.Inbox ?? [])
-        {
-            await _service!.RemoveLinkAsync(link.Id).ConfigureAwait(true);
-        }
-    }
+    private void OnRemoveAll(object? sender, RoutedEventArgs e) => _ = _service!.ClearLinksAsync();
 
     private void OnClose(object? sender, RoutedEventArgs e) => Close();
 }

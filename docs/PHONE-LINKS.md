@@ -1,11 +1,11 @@
 # Send links from your phone
 
-Share a link on your phone and it opens on your PC. No account, and the phone and PC can be on
+Share a link on your phone and it arrives on your PC, where you choose whether to open it. No account, and the phone and PC can be on
 different networks.
 
 ## Set it up once
 
-1. In PDM, choose **More > Send links from phone**, then **Pair a phone**.
+1. In PDM, click the arrow next to **Add download**, choose **Send links from phone**, then **Pair a phone**.
 2. Scan the code with your phone's camera and open the link. The code works once, for 5 minutes.
 3. **Android:** tap **Add** on the page to put PDM in your Share menu.
    **iPhone:** iOS does not let web pages into the Share menu. The page explains how to make a
@@ -15,14 +15,18 @@ different networks.
 
 Tap **Share > PDM** in any app, choose how long the link may wait (1 hour to 7 days) and send.
 
-| The link is | What happens on the PC |
+PDM shows the link in a small window. Nothing opens until you press **Open**:
+
+| The link is | What Open does |
 |---|---|
-| A web page | It opens in your browser |
-| A file | PDM asks where to save it. You can open it in the browser instead |
-| One of several that waited while PDM was closed | PDM lists them and opens nothing until you choose |
+| A web page | Opens it in your browser |
+| A file | Asks where to save it. You can open it in the browser instead |
+
+PDM keeps your last 10 links under **Send links from phone**, so you can open one later or again. You can remove
+each link or clear the list.
 
 Links arrive while PDM is running. To get them right away, turn on **Start PDM with Windows and keep
-it running** in the same window. There you can also remove a phone, or have PDM ask before it opens a page.
+it running** in the same window. There you can also remove a phone.
 
 ## Privacy
 

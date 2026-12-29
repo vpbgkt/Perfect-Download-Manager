@@ -246,8 +246,9 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Shows the links from a phone that still wait for the user.</summary>
-    public void ShowPhoneInbox() => _phoneLinks?.ShowList();
+    /// <summary>Opens a link from a phone that the user picked, in the browser or in PDM.</summary>
+    public Task OpenPhoneLinkAsync(PDM.PhoneLinks.PhoneLink link) =>
+        _phoneLinks is { } handler ? Task.Run(() => handler.OpenAsync(link)) : Task.CompletedTask;
 
     /// <summary>Builds the notification-area icon with Open/Exit; clicking it surfaces the window.</summary>
     private TrayIcon BuildTrayIcon(IClassicDesktopStyleApplicationLifetime desktop)

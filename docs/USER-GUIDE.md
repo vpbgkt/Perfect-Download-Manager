@@ -42,7 +42,7 @@ To uninstall: use **Settings → Apps** in Windows, or run `msiexec /x PDM-1.0.0
 - Downloads split into multiple parallel connections automatically, resume after interruptions,
   and land in category-specific folders under `%USERPROFILE%\Downloads\PDM\` by default.
 
-- **From your phone**: **More > Send links from phone** (see [PHONE-LINKS.md](PHONE-LINKS.md)).
+- **From your phone**: the arrow next to **Add Download**, then **Send links from phone** (see [PHONE-LINKS.md](PHONE-LINKS.md)).
 - **From an AI app** such as Claude or Cursor: **More > AI apps** (see [AI-APPS.md](AI-APPS.md)).
 
 To save somewhere else, choose **Change** next to the folder when you add a download.

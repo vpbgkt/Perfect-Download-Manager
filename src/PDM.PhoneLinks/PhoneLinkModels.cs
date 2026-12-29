@@ -5,8 +5,15 @@ namespace PDM.PhoneLinks;
 /// <summary>A phone that may send links to this PC.</summary>
 public sealed record PairedPhone(string Id, string Name, DateTimeOffset Added, DateTimeOffset? LastLink);
 
-/// <summary>A link that arrived from a phone and that the user has not dealt with yet.</summary>
-public sealed record PhoneLink(string Id, Uri Url, string PhoneName, DateTimeOffset Sent);
+/// <summary>A link that arrived from a phone.</summary>
+/// <param name="Id">Its id.</param>
+/// <param name="Url">The link. Always http or https.</param>
+/// <param name="PhoneName">The phone it came from.</param>
+/// <param name="Sent">When it was sent.</param>
+/// <param name="IsNew">The user has not seen it yet.</param>
+/// <param name="Opened">When the user last opened it, or null.</param>
+public sealed record PhoneLink(
+    string Id, Uri Url, string PhoneName, DateTimeOffset Sent, bool IsNew = true, DateTimeOffset? Opened = null);
 
 /// <summary>What is kept, encrypted for this Windows user, in the secret store.</summary>
 internal sealed class PhoneLinkState
@@ -18,7 +25,8 @@ internal sealed class PhoneLinkState
     /// <summary>A phone was removed and the relay may not know yet.</summary>
     public bool RemovalPending { get; set; }
 
-    public List<StoredLink> Inbox { get; set; } = [];
+    /// <summary>The last links, oldest first.</summary>
+    public List<StoredLink> Links { get; set; } = [];
 
     /// <summary>Ids of links already received, so one the relay sends again is not shown again.</summary>
     public List<SeenLink> Seen { get; set; } = [];
@@ -27,7 +35,8 @@ internal sealed class PhoneLinkState
 internal sealed record StoredPhone(
     string Id, string Name, string LinkKey, string TokenHash, DateTimeOffset Added, DateTimeOffset? LastLink = null);
 
-internal sealed record StoredLink(string Id, string Url, string PhoneName, DateTimeOffset Sent);
+internal sealed record StoredLink(
+    string Id, string Url, string PhoneName, DateTimeOffset Sent, bool IsNew = true, DateTimeOffset? Opened = null);
 
 internal sealed record SeenLink(string Id, DateTimeOffset Until);
 

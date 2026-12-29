@@ -15,7 +15,7 @@ public sealed record PhoneRow(string Id, string Name, string Detail)
     public string RemoveLabel => $"Remove {Name}";
 }
 
-/// <summary>Pairs a phone with this PC, and lists the phones that may send links to it.</summary>
+/// <summary>Shows the last links from the user's phones, pairs a phone with this PC, and lists the paired phones.</summary>
 public partial class PhoneLinksWindow : Window
 {
     private readonly PhoneLinkService _service = null!;
@@ -30,20 +30,24 @@ public partial class PhoneLinksWindow : Window
         InitializeComponent();
     }
 
-    public PhoneLinksWindow(PhoneLinkService service, AppSettings settings, JsonSettingsStore store) : this()
+    /// <param name="service">Holds the links and the phones.</param>
+    /// <param name="settings">PDM's settings.</param>
+    /// <param name="store">Where they are saved.</param>
+    /// <param name="open">Opens one link in the browser or in PDM.</param>
+    public PhoneLinksWindow(
+        PhoneLinkService service, AppSettings settings, JsonSettingsStore store, Func<PhoneLink, Task> open) : this()
     {
         _service = service;
         _settings = settings;
         _store = store;
 
-        AskBox.IsChecked = settings.AskBeforeOpeningPhoneLinks;
         KeepRunningBox.IsChecked = settings.KeepRunning;
-        AskBox.IsCheckedChanged += OnOptionChanged;
         KeepRunningBox.IsCheckedChanged += OnOptionChanged;
 
         _countdown.Tick += (_, _) => UpdateCountdown();
         _service.Changed += OnServiceChanged;
         _service.PhonePaired += OnPhonePaired;
+        Links.Follow(service, open);
         Refresh();
     }
 
@@ -84,10 +88,7 @@ public partial class PhoneLinksWindow : Window
                 : $"Paired {p.Added.ToLocalTime():d MMM yyyy}"))
             .ToArray();
         ConnectionText.Text = _service.Connection == PhoneLinkConnection.Connected ? "Connected" : "Connecting...";
-
-        int waiting = _service.Inbox.Count;
-        WaitingButton.IsVisible = waiting > 0;
-        WaitingButton.Content = waiting == 1 ? "Show 1 waiting link" : $"Show {waiting} waiting links";
+        LinksPanel.IsVisible = _service.Links.Count > 0;
     }
 
     private async void OnPair(object? sender, RoutedEventArgs e)
@@ -167,15 +168,10 @@ public partial class PhoneLinksWindow : Window
         }
     }
 
-    private void OnShowWaiting(object? sender, RoutedEventArgs e)
-    {
-        Close();
-        (Application.Current as App)?.ShowPhoneInbox();
-    }
+    private void OnClearLinks(object? sender, RoutedEventArgs e) => _ = _service.ClearLinksAsync();
 
     private async void OnOptionChanged(object? sender, RoutedEventArgs e)
     {
-        _settings.AskBeforeOpeningPhoneLinks = AskBox.IsChecked == true;
         _settings.KeepRunning = KeepRunningBox.IsChecked == true;
         (Application.Current as App)?.RefreshKeepRunning();
         try

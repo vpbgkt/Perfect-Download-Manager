@@ -91,7 +91,7 @@ public sealed class PhoneLinkServiceTests : IAsyncLifetime
     {
         FakePhone phone = await PairAsync();
         bool storedBeforeAck = false;
-        _relay.OnMessage = m => storedBeforeAck |= m.Type == "ack" && _secrets.Saves > 1 && _service.Inbox.Count == 1;
+        _relay.OnMessage = m => storedBeforeAck |= m.Type == "ack" && _secrets.Saves > 1 && _service.Links.Count == 1;
         Task<IReadOnlyList<PhoneLink>> arrived = NextLinksAsync();
 
         _relay.PushLinks(phone.Link("https://example.com/page", "link-1"));
@@ -103,7 +103,7 @@ public sealed class PhoneLinkServiceTests : IAsyncLifetime
         Assert.NotNull(Assert.Single(_service.Phones).LastLink);
 
         await _service.RemoveLinkAsync("link-1");
-        Assert.Empty(_service.Inbox);
+        Assert.Empty(_service.Links);
     }
 
     [Fact]
@@ -118,7 +118,36 @@ public sealed class PhoneLinkServiceTests : IAsyncLifetime
         _relay.PushLinks(link);
         await _relay.WaitForAsync("ack");
 
-        Assert.Empty(_service.Inbox);
+        Assert.Empty(_service.Links);
+    }
+
+    [Fact]
+    public async Task The_last_ten_links_are_kept_with_what_the_user_did()
+    {
+        FakePhone phone = await PairAsync();
+        async Task ReceiveAsync(int from, int count)
+        {
+            _relay.PushLinks(Enumerable.Range(from, count)
+                .Select(i => phone.Link($"https://example.com/{i}", $"link-{i}")).ToArray());
+            await _relay.WaitForAsync("ack");
+        }
+
+        await ReceiveAsync(1, 12);
+        Assert.Equal(12, _service.Links.Count); // more than ten, but the user has not seen any yet
+        Assert.Equal("link-12", _service.Links[0].Id);
+
+        await _service.MarkOpenedAsync("link-12");
+        await _service.MarkSeenAsync(_service.Links.Select(l => l.Id).ToHashSet());
+        await ReceiveAsync(13, 1);
+        await _service.DisposeAsync();
+        await StartServiceAsync(); // and all of it is still known after a restart
+
+        Assert.Equal(Enumerable.Range(4, 10).Reverse().Select(i => $"link-{i}"), _service.Links.Select(l => l.Id));
+        Assert.Equal(["link-13"], _service.Links.Where(l => l.IsNew).Select(l => l.Id));
+        Assert.Equal(["link-12"], _service.Links.Where(l => l.Opened is not null).Select(l => l.Id));
+
+        await _service.ClearLinksAsync();
+        Assert.Empty(_service.Links);
     }
 
     [Theory]
@@ -134,7 +163,7 @@ public sealed class PhoneLinkServiceTests : IAsyncLifetime
         _relay.PushLinks(phone.Link(url, "link-1"));
         await _relay.WaitForAsync("ack"); // so the relay does not keep offering it
 
-        Assert.Empty(_service.Inbox);
+        Assert.Empty(_service.Links);
     }
 
     [Fact]
@@ -145,7 +174,7 @@ public sealed class PhoneLinkServiceTests : IAsyncLifetime
         _relay.PushLinks(phone.Link("https://example.com/", "link-1", expiresIn: TimeSpan.FromHours(-1)));
         await _relay.WaitForAsync("ack");
 
-        Assert.Empty(_service.Inbox);
+        Assert.Empty(_service.Links);
     }
 
     [Fact]
@@ -157,7 +186,7 @@ public sealed class PhoneLinkServiceTests : IAsyncLifetime
         await _service.DisposeAsync();
 
         await StartServiceAsync();
-        Assert.Equal("https://example.com/1", Assert.Single(_service.Inbox).Url.AbsoluteUri);
+        Assert.Equal("https://example.com/1", Assert.Single(_service.Links).Url.AbsoluteUri);
         Task<IReadOnlyList<PhoneLink>> arrived = NextLinksAsync();
         await _relay.WaitForAsync("phones");
         _relay.PushLinks(phone.Link("https://example.com/2", "link-2"));

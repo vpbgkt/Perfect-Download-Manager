@@ -72,8 +72,8 @@ only for two purposes, both of which are essential to the app's function:
 
 ### Links from your phone (optional)
 
-Off until you pair a phone in PDM. You can then share a link on your phone and it opens on your
-PC. The link travels through a small relay service of ours, hosted by Cloudflare.
+Off until you pair a phone in PDM. You can then share a link on your phone and it arrives on
+your PC. The link travels through a small relay service of ours, hosted by Cloudflare.
 
 - **We cannot read your links.** Your phone encrypts each link with a key that only your phone
   and your PC have. The phone gets it by scanning the code on your PC's screen.
@@ -85,7 +85,8 @@ PC. The link travels through a small relay service of ours, hosted by Cloudflare
   and PC connect from. The relay uses it only to limit floods of requests and does not store it.
 - **On your phone:** the page remembers your paired PCs and your last 30 links in that browser
   only. You can clear them there.
-- **On your PC:** the phones' names and keys are kept encrypted with Windows DPAPI.
+- **On your PC:** the phones' names and keys and your last 10 links are kept encrypted with Windows
+  DPAPI. You can clear the links at any time.
 
 There is no account, no analytics and no advertising.
 
