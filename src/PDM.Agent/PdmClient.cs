@@ -8,9 +8,11 @@ using PDM.AgentProtocol;
 namespace PDM.Agent;
 
 /// <summary>Passes one request to PDM and returns its answer, starting PDM first when it is not running.</summary>
-internal sealed class PdmClient(string? key, string pipeName = AgentPipe.Name, string? helperFolder = null)
+internal sealed class PdmClient(
+    string? key, string pipeName = AgentPipe.Name, string? helperFolder = null, TimeSpan? connectTimeout = null)
 {
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(30);
+    private readonly TimeSpan _connectTimeout = connectTimeout ?? TimeSpan.FromMilliseconds(500);
     private readonly string _helperFolder = helperFolder ?? AppContext.BaseDirectory;
 
     public async Task<AgentReply> SendAsync(AgentRequest request, CancellationToken cancellationToken)
@@ -85,7 +87,7 @@ internal sealed class PdmClient(string? key, string pipeName = AgentPipe.Name, s
             PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         try
         {
-            await pipe.ConnectAsync(500, cancellationToken).ConfigureAwait(false);
+            await pipe.ConnectAsync(_connectTimeout, cancellationToken).ConfigureAwait(false);
             return pipe;
         }
         catch (Exception ex) when (ex is TimeoutException or IOException or UnauthorizedAccessException)

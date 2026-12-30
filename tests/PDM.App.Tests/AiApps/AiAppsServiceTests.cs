@@ -169,6 +169,8 @@ public sealed class AiAppsServiceTests : IAsyncLifetime
     private AiAppsService Create() => new(_pdm.Manager, _pdm.Store, _packs.CreatePack(PackFolder),
         [new JsonAppConnector("app", "App", "", () => [AppSettings], "mcpServers")], NullLogger.Instance, _pipe);
 
-    private Task<AgentReply> ListAsync(string key) => new PdmClient(key, _pipe, PackFolder + "-none")
+    // Patient while PDM should answer, because build machines can be busy.
+    private Task<AgentReply> ListAsync(string key) => new PdmClient(key, _pipe, PackFolder + "-none",
+            _service.Store.Enabled ? TimeSpan.FromSeconds(20) : null)
         .SendAsync(new AgentRequest { Action = AgentAction.List }, default);
 }

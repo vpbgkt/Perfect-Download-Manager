@@ -27,22 +27,37 @@ internal sealed class AiAppsPipeServer : IAsyncDisposable
         _handle = handle;
         _logger = logger;
         _name = name;
-        _loop = Task.Run(AcceptAsync);
+
+        // The first pipe is made here, not in the background, so an app can connect as soon as this returns,
+        // also on a busy PC. If it fails, the loop reports it and tries again.
+        NamedPipeServerStream? first = null;
+        try
+        {
+            first = CreatePipe();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        _loop = Task.Run(() => AcceptAsync(first));
     }
 
-    private async Task AcceptAsync()
+    private NamedPipeServerStream CreatePipe() => new(_name, PipeDirection.InOut,
+        NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
+        PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+
+    private async Task AcceptAsync(NamedPipeServerStream? first)
     {
-        while (!_stop.IsCancellationRequested)
+        while (true) // until stopped: the wait below then throws, which also lets go of the pipe
         {
-            NamedPipeServerStream? pipe = null;
+            NamedPipeServerStream? pipe = first;
+            first = null;
             try
             {
                 await _free.WaitAsync(_stop.Token).ConfigureAwait(false);
                 try
                 {
-                    pipe = new NamedPipeServerStream(_name, PipeDirection.InOut,
-                        NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
-                        PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                    pipe ??= CreatePipe();
                     await pipe.WaitForConnectionAsync(_stop.Token).ConfigureAwait(false);
                 }
                 catch

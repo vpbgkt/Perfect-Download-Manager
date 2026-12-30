@@ -13,6 +13,7 @@ namespace PDM.App.Tests.AiApps;
 public sealed class HelperTests : IAsyncLifetime
 {
     private readonly string _pipe = "PDM.Test." + Guid.NewGuid().ToString("N");
+    private static readonly TimeSpan Patient = TimeSpan.FromSeconds(20); // for busy build machines
     private AiFixture _pdm = null!;
     private AiAppsPipeServer _server = null!;
     private string _key = null!;
@@ -28,6 +29,23 @@ public sealed class HelperTests : IAsyncLifetime
     {
         await _server.DisposeAsync();
         await _pdm.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task An_app_can_connect_as_soon_as_pdm_listens()
+    {
+        for (int i = 0; i < 20; i++)
+        {
+            string name = _pipe + "-" + i;
+            await using var server = new AiAppsPipeServer((r, t) => _pdm.Handler.HandleAsync(r, t), NullLogger.Instance, name);
+            await using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+            client.Connect(0); // throws when there is no pipe yet
+        }
+
+        string stopped = _pipe + "-stopped";
+        await new AiAppsPipeServer((r, t) => _pdm.Handler.HandleAsync(r, t), NullLogger.Instance, stopped).DisposeAsync();
+        await using var late = new NamedPipeClientStream(".", stopped, PipeDirection.InOut, PipeOptions.Asynchronous);
+        Assert.Throws<TimeoutException>(() => late.Connect(50));
     }
 
     [Fact]
@@ -89,7 +107,7 @@ public sealed class HelperTests : IAsyncLifetime
             }
         }
 
-        Assert.Null((await new PdmClient(_key, _pipe).SendAsync(new AgentRequest { Action = AgentAction.List }, default)).Error);
+        Assert.Null((await new PdmClient(_key, _pipe, connectTimeout: Patient).SendAsync(new AgentRequest { Action = AgentAction.List }, default)).Error);
     }
 
     [Fact]
@@ -117,7 +135,7 @@ public sealed class HelperTests : IAsyncLifetime
     {
         var output = new StringWriter();
         var errors = new StringWriter();
-        int code = await new CommandLine(new PdmClient(_key, _pipe), output, errors).RunAsync(args, default);
+        int code = await new CommandLine(new PdmClient(_key, _pipe, connectTimeout: Patient), output, errors).RunAsync(args, default);
         return (code, output.ToString(), errors.ToString());
     }
 }
