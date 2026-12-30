@@ -46,12 +46,27 @@ PDM can download files for AI apps installed on the same Windows PC. The user sw
 - [PDM vs Internet Download Manager](https://perfectdownloadmanager.com/alternatives/internet-download-manager/): comparison, including where IDM is ahead
 - [Download manager vs browser downloads](https://perfectdownloadmanager.com/vs/browser-downloads/): when a download manager helps
 - [Windows 11](https://perfectdownloadmanager.com/downloads/windows-11/) and [Windows 10](https://perfectdownloadmanager.com/downloads/windows-10/): requirements and installation
-- [Privacy policy](https://perfectdownloadmanager.com/privacy.html): exactly what is sent and stored
+- [Privacy policy](https://perfectdownloadmanager.com/privacy): exactly what is sent and stored
 - [Support](https://perfectdownloadmanager.com/support): contact and bug reports
+
+## Guides
+
+- [Chrome "Failed - Network error" on Downloads: How to Fix It](https://perfectdownloadmanager.com/blog/chrome-download-failed-network-error): Find out whether your PC, your network or the website is to blame, and get the file.
+- [Google Drive Download Failed or Stuck? Fixes by Message](https://perfectdownloadmanager.com/blog/google-drive-download-failed): Too many users, no access, or it stops halfway: what each message means and what to do.
+- [How to Resume a Failed Download in Chrome, Edge or Windows](https://perfectdownloadmanager.com/blog/resume-interrupted-downloads): Continue in Chrome, Edge or with curl, and test first whether the website allows it.
+- [How to Shut Down Your PC When a Download Finishes](https://perfectdownloadmanager.com/blog/shut-down-pc-when-download-finishes): A checkbox, a short script for browser downloads, or a timer. Including the sleep setting people forget.
+- [How to Limit Download Speed on Windows 10 and 11](https://perfectdownloadmanager.com/blog/limit-download-speed-windows): Keep video calls smooth while a big file downloads, or move the download to the night.
+- [5 Ways to Send a Link From Your Phone to Your PC](https://perfectdownloadmanager.com/blog/send-link-from-phone-to-pc): Chrome, Phone Link, a message to yourself or PDM: what each needs, and which one fits you.
+- [How to Check a SHA-256 Checksum on Windows 10 and 11](https://perfectdownloadmanager.com/blog/verify-sha256-checksum-windows): One line in Terminal that answers True or False, and what a match does not prove.
+- [How to Let Claude Code, Cursor or Codex Download Large Files](https://perfectdownloadmanager.com/blog/download-large-files-with-ai-agents): Why AI agents lose big downloads to time limits, and two ways around it.
+- [5 Free IDM Alternatives for Windows, Compared (2026)](https://perfectdownloadmanager.com/blog/free-idm-alternative-windows): PDM, Free Download Manager, JDownloader, XDM and aria2: strengths, gaps, and when IDM is worth paying for.
+- [Are Download Managers Safe? What to Check First](https://perfectdownloadmanager.com/blog/is-third-party-download-manager-safe): Seven checks that take ten minutes, and how our own program does on them.
+- ["Windows Protected Your PC": What It Means and What to Do](https://perfectdownloadmanager.com/blog/windows-smartscreen-warning-new-apps): Unknown is not the same as dangerous. How to check a file before you choose Run anyway.
+- [Slow Downloads on Windows? Find the Cause in 5 Minutes](https://perfectdownloadmanager.com/blog/speed-up-downloads-windows): The website, the Wi-Fi, the PC, or only Mbps against MB/s? Five checks, with our own measurements.
+- [How Multi-Connection Downloads Work (With a Test)](https://perfectdownloadmanager.com/blog/how-multi-threaded-downloading-works): One file, eight pieces: how it works, how to try it with curl, and what we measured on four servers.
 
 ## Optional
 
 - [User guide](https://github.com/vpbgkt/Perfect-Download-Manager/blob/main/docs/USER-GUIDE.md)
 - [AI apps, technical documentation](https://github.com/vpbgkt/Perfect-Download-Manager/blob/main/docs/AI-APPS.md)
 - [Phone links, technical documentation](https://github.com/vpbgkt/Perfect-Download-Manager/blob/main/docs/PHONE-LINKS.md)
-- [Blog](https://perfectdownloadmanager.com/blog/): guides on download speed, resume and safety

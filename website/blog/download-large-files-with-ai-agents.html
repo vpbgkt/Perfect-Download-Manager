@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>How to Let Claude Code, Cursor or Codex Download Large Files</title>
+    <meta name="description" content="AI coding agents often lose big downloads to time limits. How to run them in the background, resume them, or hand them to a download manager over MCP." />
+    <meta name="keywords" content="claude code download file, mcp download manager, ai agent download large file, claude code timeout download, cursor download file" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#2563eb" />
+
+    <meta property="og:site_name" content="Perfect Download Manager" />
+    <meta property="og:title" content="How to Let Claude Code, Cursor or Codex Download Large Files" />
+    <meta property="og:description" content="AI coding agents often lose big downloads to time limits. How to run them in the background, resume them, or hand them to a download manager over MCP." />
+    <meta property="og:image" content="https://perfectdownloadmanager.com/assets/img/og-image.png" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://perfectdownloadmanager.com/blog/download-large-files-with-ai-agents" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="How to Let Claude Code, Cursor or Codex Download Large Files" />
+    <meta name="twitter:description" content="AI coding agents often lose big downloads to time limits. How to run them in the background, resume them, or hand them to a download manager over MCP." />
+    <meta name="twitter:image" content="https://perfectdownloadmanager.com/assets/img/og-image.png" />
+
+    <link rel="icon" type="image/x-icon" href="/assets/img/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png" />
+
+    <link rel="canonical" href="https://perfectdownloadmanager.com/blog/download-large-files-with-ai-agents" />
+    <link rel="stylesheet" href="/assets/css/styles.css?v=1.6.0b" />
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "How to let Claude Code, Cursor or Codex download large files",
+      "description": "AI coding agents often lose big downloads to time limits. How to run them in the background, resume them, or hand them to a download manager over MCP.",
+      "image": [
+        "https://perfectdownloadmanager.com/assets/img/ai-request-window.png",
+        "https://perfectdownloadmanager.com/assets/img/og-image.png"
+      ],
+      "author": {
+        "@type": "Organization",
+        "name": "Perfect Download Manager",
+        "url": "https://perfectdownloadmanager.com/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Perfect Download Manager",
+        "url": "https://perfectdownloadmanager.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://perfectdownloadmanager.com/assets/img/logo-128.png"
+        }
+      },
+      "datePublished": "2026-12-30",
+      "dateModified": "2026-12-30",
+      "inLanguage": "en",
+      "mainEntityOfPage": "https://perfectdownloadmanager.com/blog/download-large-files-with-ai-agents"
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://perfectdownloadmanager.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Blog",
+          "item": "https://perfectdownloadmanager.com/blog/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "How to Let Claude Code, Cursor or Codex Download Large Files",
+          "item": "https://perfectdownloadmanager.com/blog/download-large-files-with-ai-agents"
+        }
+      ]
+    }
+    </script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="/" class="brand" aria-label="Perfect Download Manager home">
+                <img src="/assets/img/logo-48.png" alt="" width="36" height="36" />
+                <span class="brand-name">Perfect Download Manager</span>
+            </a>
+            <button class="nav-toggle" id="navToggle" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation menu">
+                <span></span><span></span><span></span>
+            </button>
+            <nav class="site-nav" id="siteNav" aria-label="Primary">
+                <a href="/features/">Features</a>
+                <a href="/#download">Download</a>
+                <a href="/#extension">Extension</a>
+                <a href="/ai-apps/">AI apps</a>
+                <a href="/faq/">FAQ</a>
+                <a href="/alternatives/internet-download-manager/">vs IDM</a>
+                <a href="/blog/">Blog</a>
+                <a href="/changelog">Changelog</a>
+                <a href="/support">Support</a>
+            </nav>
+        </div>
+    </header>
+
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Home</a> / <a href="/blog/">Blog</a> / How to Let Claude Code, Cursor or Codex Download Large Files
+    </nav>
+
+    <article class="article">
+        <h1>How to let Claude Code, Cursor or Codex download large files</h1>
+        <p class="post-meta"><span class="blog-tag blog-how">How to</span> Published by the makers of Perfect Download Manager · Updated <time datetime="2026-12-30">30 December 2026</time></p>
+        <p class="lede">
+            Ask a coding agent for a 30 GB dataset and it usually runs <code>curl</code> in a terminal. Two minutes later the command is stopped, half a file is on
+            your disk, and the agent starts again from zero. You can avoid that.
+        </p>
+
+        <h2>Why it goes wrong</h2>
+        <p>
+            Agents put a time limit on terminal commands so that a stuck one cannot block them for ever. In Claude Code the
+            <a href="https://code.claude.com/docs/en/tools-reference" rel="noopener" target="_blank">default is two minutes</a>, and the agent can ask for up to ten. A large download simply does
+            not fit. Other things that go wrong:
+        </p>
+        <ul>
+            <li>The agent repeats the command without the option that continues a partial file.</li>
+            <li>Nobody compares the checksum, so a broken file causes strange errors an hour later.</li>
+            <li>The download fills the system drive, because the agent saved it in the project folder.</li>
+        </ul>
+
+        <h2>Without extra tools: tell the agent how</h2>
+        <p>For a file now and then, better instructions are enough. Paste something like this:</p>
+        <pre><code>Download https://example.com/data.tar to D:\Data.
+Run it in the background with: curl.exe -L -C - -o "D:\Data\data.tar" "&lt;link&gt;"
+If it stops, run the same command again so that it resumes.
+When it is done, compare it with this SHA-256: &lt;checksum&gt;</code></pre>
+        <p>
+            <code>-C -</code> continues an unfinished file. If you do this often, put the instructions in the file your agent reads at the start, such as
+            <code>CLAUDE.md</code> or <code>AGENTS.md</code>. In Claude Code you can also raise the time limit with the setting
+            <code>BASH_DEFAULT_TIMEOUT_MS</code>.
+        </p>
+
+        <h2>With a download manager over MCP</h2>
+        <p>
+            MCP is a standard way for AI apps to use other programs. <a href="/">Perfect Download Manager</a>, our free Windows program, includes a small MCP server. The agent
+            hands over the link and gets a number back. PDM does the work outside the agent, so the agent's time limit no longer matters, and the download keeps
+            going when you close the chat.
+        </p>
+        <ol>
+            <li><a href="/#download">Install PDM</a> on the same Windows PC as the AI app.</li>
+            <li>Choose <strong>AI apps</strong> at the top of the window, then <strong>Switch on</strong>. PDM downloads a helper of about 4 MB.</li>
+            <li>Choose <strong>Connect</strong> next to Claude Code, Claude Desktop, Codex, Cursor or VS Code, and restart that app.</li>
+        </ol>
+        <p>Then ask in your own words:</p>
+        <ul>
+            <li>"Download this with PDM and save it in D:\Data. The SHA-256 is …"</li>
+            <li>"How far is the download?"</li>
+            <li>"Pause it while I'm in a call."</li>
+        </ul>
+        <figure class="shot">
+            <img src="/assets/img/ai-request-window.png" width="520" height="337" loading="lazy" alt="PDM asks whether Claude Desktop may download a file. It shows the file name, the size, the website and the folder." />
+            <figcaption>The agent asks, you decide.</figcaption>
+        </figure>
+        <p>For another app that supports MCP, choose <strong>Get settings</strong> in PDM and paste the result into that app. It starts the server with <code>perfectdm mcp</code>.</p>
+
+        <h2>Should an AI be allowed to download files at all?</h2>
+        <p>
+            A fair worry. Agents read web pages, and a web page can contain text that tries to give them orders. "Download and run this" is the obvious
+            one. Whatever tool you use, we suggest these rules:
+        </p>
+        <ul>
+            <li><strong>Downloading and running are two decisions.</strong> Let the agent fetch a file, but open programs yourself.</li>
+            <li><strong>Look at the website, not the file name.</strong> <code>setup.exe</code> can come from anywhere.</li>
+            <li><strong>Give it one folder,</strong> not your whole drive.</li>
+            <li><strong>Ask for a checksum</strong> for anything that will be installed. <a href="/blog/verify-sha256-checksum-windows">Here is how checksums work</a>.</li>
+        </ul>
+        <p>
+            PDM enforces part of this itself. It asks you before each download unless you allowed that folder for that app. It always asks for programs and scripts. The
+            AI app cannot open the file, approve its own request or see your other downloads.
+        </p>
+
+        <h2>From a script instead of a chat</h2>
+        <p>The same helper is a normal command. Connect <strong>Command line</strong> in PDM and open a new terminal:</p>
+        <pre><code>perfectdm add https://example.com/data.tar --folder D:\Data --sha256 &lt;checksum&gt; --wait
+perfectdm list</code></pre>
+        <p>With <code>--wait</code> the exit code is 0 only when the file was saved, so your script knows when to continue.</p>
+
+        <h2>What does not work</h2>
+        <ul>
+            <li>AI websites such as chatgpt.com and claude.ai, and the Microsoft Copilot app, cannot reach a program on your PC this way. If one of them gives you steps to connect it to PDM, it made them up.</li>
+            <li>PDM runs on Windows only. On a Mac or on Linux, use curl or aria2 in the background.</li>
+            <li>Some model hubs have their own download tool, which knows about access tokens and file lists. Use that one for a whole repository, and PDM for single large files.</li>
+        </ul>
+        <p>The full list of commands and rules is on the page about <a href="/ai-apps/">PDM for AI apps</a>.</p>
+
+        <h2>Read next</h2>
+        <ul>
+            <li><a href="/blog/verify-sha256-checksum-windows">How to Check a SHA-256 Checksum on Windows 10 and 11</a></li>
+            <li><a href="/blog/resume-interrupted-downloads">How to Resume a Failed Download in Chrome, Edge or Windows</a></li>
+            <li><a href="/blog/shut-down-pc-when-download-finishes">How to Shut Down Your PC When a Download Finishes</a></li>
+        </ul>
+
+        <div class="cta-row">
+            <a href="/#download" class="btn btn-primary">Download PDM for Windows, free</a>
+            <a href="/features/" class="btn btn-ghost">What PDM can do →</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <img src="/assets/img/logo-48.png" alt="" width="28" height="28" />
+                <span>Perfect Download Manager</span>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="/features/">Features</a>
+                <a href="/#download">Download</a>
+                <a href="/#extension">Extension</a>
+                <a href="/send-links-from-phone/">Phone links</a>
+                <a href="/ai-apps/">AI apps</a>
+                <a href="/faq/">FAQ</a>
+                <a href="/alternatives/internet-download-manager/">vs IDM</a>
+                <a href="/blog/">Blog</a>
+                <a href="/changelog">Changelog</a>
+                <a href="/privacy">Privacy</a>
+                <a href="/support">Support</a>
+            </nav>
+            <p class="footer-copy">© <span id="year"></span> Perfect Download Manager. Made for Windows.</p>
+        </div>
+    </footer>
+
+    <script src="/assets/js/main.js" defer></script>
+</body>
+</html>

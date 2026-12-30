@@ -26,7 +26,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png" />
 
     <link rel="canonical" href="https://perfectdownloadmanager.com/features/" />
-    <link rel="stylesheet" href="/assets/css/styles.css?v=1.6.0" />
+    <link rel="stylesheet" href="/assets/css/styles.css?v=1.6.0b" />
 
     <script type="application/ld+json">
     {
@@ -144,6 +144,7 @@
             into one file. Many servers limit each connection, so several together use more of your bandwidth. The
             default is 8 connections, and you can set fewer. It helps most with large files and distant servers. If a
             server allows only one connection, PDM uses one.
+            <a href="/blog/speed-up-downloads-windows">What we measured with 1 and 8 connections</a>.
         </p>
 
         <h2 id="resume">Does PDM resume after a crash or a lost connection?</h2>
@@ -151,7 +152,7 @@
             Yes. PDM saves its progress to disk all the time. After a closed app, a restart or lost Wi-Fi, it fetches
             only the parts that are missing. If a link has expired, right-click the download and choose
             <strong>Refresh from browser</strong> or <strong>Change link</strong> to continue with a new one. The server has to support
-            resuming, and most file hosts do.
+            resuming, and most file hosts do. <a href="/blog/resume-interrupted-downloads">How to resume a failed download</a>.
         </p>
 
         <h2 id="browser">How does PDM work with my browser?</h2>
@@ -196,12 +197,13 @@
         <p>
             Yes. In <strong>Settings</strong>, set the hours when PDM may download, for example 22:00 to 07:00, and a
             speed limit for all downloads together. You can also choose how many downloads run at the same time.
+            <a href="/blog/limit-download-speed-windows">How to choose a good limit</a>.
         </p>
 
         <h2 id="finish">What can PDM do when a download finishes?</h2>
         <p>
             It can open the file, extract an archive (ZIP, RAR, 7z, TAR, ISO and others, also with a password) and open the
-            folder, or shut down the PC with 10 seconds to cancel. It can also run a command of your choice on each finished
+            folder, or <a href="/blog/shut-down-pc-when-download-finishes">shut down the PC</a> with 10 seconds to cancel. It can also run a command of your choice on each finished
             file, such as a virus scan.
         </p>
 
@@ -217,7 +219,7 @@
         <p>
             None for tracking: no telemetry, no analytics, no ads and no account. PDM contacts our servers to check for updates
             and, if you have one, a Premium key. Phone links and AI apps use our servers only after you turn
-            them on. The <a href="/privacy.html">privacy policy</a> lists exactly what is sent.
+            them on. The <a href="/privacy">privacy policy</a> lists exactly what is sent.
         </p>
 
         <h2 id="look">What does PDM look like?</h2>
@@ -255,7 +257,7 @@
                 <a href="/alternatives/internet-download-manager/">vs IDM</a>
                 <a href="/blog/">Blog</a>
                 <a href="/changelog">Changelog</a>
-                <a href="/privacy.html">Privacy</a>
+                <a href="/privacy">Privacy</a>
                 <a href="/support">Support</a>
             </nav>
             <p class="footer-copy">© <span id="year"></span> Perfect Download Manager. Made for Windows.</p>

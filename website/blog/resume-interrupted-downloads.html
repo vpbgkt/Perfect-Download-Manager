@@ -3,36 +3,58 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>How to resume interrupted downloads on Windows — Perfect Download Manager</title>
-    <meta name="description" content="Lost Wi-Fi or rebooted mid-download? Learn how download resume works, why browsers often fail at it, and how PDM recovers large downloads on Windows without starting over." />
+    <title>How to Resume a Failed Download in Chrome, Edge or Windows</title>
+    <meta name="description" content="Resume an interrupted download in Chrome, Edge or with curl, check whether a website allows it, and continue even after the link has expired." />
+    <meta name="keywords" content="resume failed download, resume interrupted download chrome, continue download after restart, crdownload resume" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#2563eb" />
 
-    <meta property="og:title" content="How to resume interrupted downloads on Windows" />
-    <meta property="og:description" content="How resume works and how to recover large downloads without starting over." />
-    <meta property="og:image" content="/assets/img/og-image.png" />
+    <meta property="og:site_name" content="Perfect Download Manager" />
+    <meta property="og:title" content="How to Resume a Failed Download in Chrome, Edge or Windows" />
+    <meta property="og:description" content="Resume an interrupted download in Chrome, Edge or with curl, check whether a website allows it, and continue even after the link has expired." />
+    <meta property="og:image" content="https://perfectdownloadmanager.com/assets/img/og-image.png" />
     <meta property="og:type" content="article" />
-    <meta property="og:url" content="https://perfectdownloadmanager.com/blog/resume-interrupted-downloads.html" />
+    <meta property="og:url" content="https://perfectdownloadmanager.com/blog/resume-interrupted-downloads" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="How to Resume a Failed Download in Chrome, Edge or Windows" />
+    <meta name="twitter:description" content="Resume an interrupted download in Chrome, Edge or with curl, check whether a website allows it, and continue even after the link has expired." />
+    <meta name="twitter:image" content="https://perfectdownloadmanager.com/assets/img/og-image.png" />
 
     <link rel="icon" type="image/x-icon" href="/assets/img/favicon.ico" />
-    <link rel="canonical" href="https://perfectdownloadmanager.com/blog/resume-interrupted-downloads.html" />
-    <link rel="stylesheet" href="/assets/css/styles.css?v=1.6.0" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png" />
+
+    <link rel="canonical" href="https://perfectdownloadmanager.com/blog/resume-interrupted-downloads" />
+    <link rel="stylesheet" href="/assets/css/styles.css?v=1.6.0b" />
 
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "Article",
-      "headline": "How to resume interrupted downloads on Windows",
-      "description": "How download resume works and how to recover large downloads on Windows without starting over.",
-      "image": "https://perfectdownloadmanager.com/assets/img/og-image.png",
-      "author": { "@type": "Organization", "name": "Perfect Download Manager" },
+      "headline": "How to resume a failed download without starting over",
+      "description": "Resume an interrupted download in Chrome, Edge or with curl, check whether a website allows it, and continue even after the link has expired.",
+      "image": [
+        "https://perfectdownloadmanager.com/assets/img/og-image.png"
+      ],
+      "author": {
+        "@type": "Organization",
+        "name": "Perfect Download Manager",
+        "url": "https://perfectdownloadmanager.com/"
+      },
       "publisher": {
         "@type": "Organization",
         "name": "Perfect Download Manager",
-        "logo": { "@type": "ImageObject", "url": "https://perfectdownloadmanager.com/assets/img/logo-48.png" }
+        "url": "https://perfectdownloadmanager.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://perfectdownloadmanager.com/assets/img/logo-128.png"
+        }
       },
       "datePublished": "2026-07-29",
-      "dateModified": "2026-07-29",
-      "mainEntityOfPage": "https://perfectdownloadmanager.com/blog/resume-interrupted-downloads.html"
+      "dateModified": "2026-12-30",
+      "inLanguage": "en",
+      "mainEntityOfPage": "https://perfectdownloadmanager.com/blog/resume-interrupted-downloads"
     }
     </script>
     <script type="application/ld+json">
@@ -40,9 +62,24 @@
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://perfectdownloadmanager.com/" },
-        { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://perfectdownloadmanager.com/blog/" },
-        { "@type": "ListItem", "position": 3, "name": "How to resume interrupted downloads on Windows", "item": "https://perfectdownloadmanager.com/blog/resume-interrupted-downloads.html" }
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://perfectdownloadmanager.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Blog",
+          "item": "https://perfectdownloadmanager.com/blog/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "How to Resume a Failed Download in Chrome, Edge or Windows",
+          "item": "https://perfectdownloadmanager.com/blog/resume-interrupted-downloads"
+        }
       ]
     }
     </script>
@@ -58,48 +95,117 @@
                 <span></span><span></span><span></span>
             </button>
             <nav class="site-nav" id="siteNav" aria-label="Primary">
-                <a href="/#features">Features</a>
+                <a href="/features/">Features</a>
                 <a href="/#download">Download</a>
                 <a href="/#extension">Extension</a>
-                <a href="/#faq">FAQ</a>
+                <a href="/ai-apps/">AI apps</a>
+                <a href="/faq/">FAQ</a>
+                <a href="/alternatives/internet-download-manager/">vs IDM</a>
                 <a href="/blog/">Blog</a>
+                <a href="/changelog">Changelog</a>
+                <a href="/support">Support</a>
             </nav>
         </div>
     </header>
 
     <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="/blog/">Blog</a> / How to resume interrupted downloads
+        <a href="/">Home</a> / <a href="/blog/">Blog</a> / How to Resume a Failed Download in Chrome, Edge or Windows
     </nav>
 
     <article class="article">
-        <h1>How to resume interrupted downloads on Windows</h1>
-        <p class="lede">Few things are more frustrating than a 4 GB download failing at 95%. The good news: with the right tool, an interruption almost never means starting over.</p>
+        <h1>How to resume a failed download without starting over</h1>
+        <p class="post-meta"><span class="blog-tag blog-fix">Fix a problem</span> Published by the makers of Perfect Download Manager · Updated <time datetime="2026-12-30">30 December 2026</time></p>
+        <p class="lede">
+            Your 8 GB file stopped at 7.6 GB. Don't delete anything, and don't click the link again yet. The part you have is still on your
+            disk, and there is a good chance it can be finished.
+        </p>
 
-        <h2>Why downloads break</h2>
+        <h2>In Chrome, Edge or Brave</h2>
+        <ol>
+            <li>Press <strong>Ctrl + J</strong> to open the list of downloads.</li>
+            <li>Find the file and choose <strong>Resume</strong>.</li>
+        </ol>
+        <p>
+            After a short connection problem, Chrome also <a href="https://support.google.com/chrome/answer/2898334" rel="noopener" target="_blank">tries to continue by itself</a>.
+            While a file is unfinished it has the ending <code>.crdownload</code>. That is the part you want to keep.
+        </p>
+        <p>
+            No <strong>Resume</strong>, or does it start from zero? Then one of three things is missing.
+        </p>
+
+        <h2>The three things a resume needs</h2>
+        <ol>
+            <li><strong>The website must allow it.</strong> Your PC asks for "the file from byte 7,600,000,000 on". Some servers can only send the whole file.</li>
+            <li><strong>The file must be the same one.</strong> Servers label each version of a file. If the label changed, joining old and new parts would give you a broken file, so a careful program starts again.</li>
+            <li><strong>The link must still work.</strong> Links from file hosts, shops and cloud storage often expire after minutes or hours.</li>
+        </ol>
+
+        <h2>Test whether a website can resume</h2>
+        <p>
+            This takes ten seconds and saves a lot of guessing. Open Terminal on Windows 10 or 11 and ask for only the first byte of the file:
+        </p>
+        <pre><code>curl.exe -s -L -r 0-0 -o NUL -w "%{http_code}" "https://example.com/big-file.zip"</code></pre>
         <ul>
-            <li>Wi-Fi drops or the network switches (Ethernet to Wi-Fi, VPN reconnects).</li>
-            <li>Windows reboots for an update, or the PC sleeps.</li>
-            <li>The server times out or briefly rate-limits you.</li>
-            <li>The browser is closed by accident.</li>
+            <li><strong>206</strong> means yes, the server can send parts. Resuming will work.</li>
+            <li><strong>200</strong> means it ignored the question and wants to send everything. Press Ctrl + C. No program can resume from this server.</li>
+            <li><strong>403</strong> or <strong>404</strong> means the link has expired, or the site wants you to sign in.</li>
         </ul>
 
-        <h2>Why browsers often can't resume</h2>
-        <p>Most browsers keep only a loose hold on partial downloads. If the connection drops or the browser restarts, the partial file is frequently discarded and you begin again from zero. There's usually no checkpoint of exactly how many bytes were safely written.</p>
+        <h2>Continue with curl</h2>
+        <p>
+            Windows includes curl. It is plain, but it resumes well. Run it in the folder with the unfinished file:
+        </p>
+        <pre><code>curl.exe -L -C - -O "https://example.com/big-file.zip"</code></pre>
+        <p>
+            <code>-C -</code> tells it to look at the file on disk and continue from its end. If it stops again, run the same line again.
+        </p>
+        <p>
+            You can sometimes save a browser download this way. Copy the <code>.crdownload</code> file, give the copy the real name, for
+            example <code>big-file.zip</code>, and run the line above in that folder with a working link. This only works if the browser wrote the file from
+            front to back, so <a href="/blog/verify-sha256-checksum-windows">compare the checksum</a> at the end. Keep the original until you know.
+        </p>
 
-        <h2>How reliable resume works in PDM</h2>
-        <p>PDM continuously checkpoints progress to disk for every segment of a download. Each connection knows precisely which byte range it has completed. When something interrupts the transfer, PDM re-requests only the missing ranges using HTTP range requests — so a reboot, a dropped connection, or a manual pause all pick up exactly where they left off, without redownloading a byte.</p>
-
-        <h2>Recovering a download</h2>
+        <h2>After a restart or a power cut</h2>
+        <p>
+            This is where browsers are weakest and where a download manager earns its place.
+            <a href="/features/#resume">Perfect Download Manager</a>, the free Windows program we make, writes down its progress for every part of the file while it downloads.
+            After a crash, a Windows update or an empty battery:
+        </p>
         <ol>
-            <li>Reopen PDM — in-progress downloads reappear in the queue with their saved progress.</li>
-            <li>Select the paused or failed item and click <strong>Resume</strong>.</li>
-            <li>PDM verifies what's already on disk and fetches only the remaining ranges.</li>
+            <li>Open PDM. The unfinished download is in the list as <strong>Paused</strong>.</li>
+            <li>Choose <strong>Resume</strong>. PDM asks the website only for the parts that are missing.</li>
         </ol>
-        <p>For files that must be perfect, such as installers and disk images, compare the finished file with the publisher's SHA-256 checksum. PDM's <a href="/ai-apps/">command line and AI apps</a> can check it for you: <code>perfectdm add &lt;link&gt; --sha256 &lt;hex&gt;</code>.</p>
+
+        <h2>When the link has expired</h2>
+        <p>
+            A browser has to begin again here. In PDM you can give the same download a new link:
+        </p>
+        <ul>
+            <li>Right-click it, choose <strong>Refresh from browser</strong>, and click the download on the website again. PDM recognises it and continues.</li>
+            <li>Or copy a fresh link, right-click and choose <strong>Change link</strong>.</li>
+        </ul>
+        <p>
+            PDM compares the file behind the new link with the one it started. If it is a different version, continuing would damage it,
+            so PDM offers to start again instead. PDM also cannot adopt a half-finished file from your browser.
+        </p>
+
+        <h2>Lose less next time</h2>
+        <ul>
+            <li>Plug the laptop in and stop it from sleeping: <code>powercfg /change standby-timeout-ac 0</code>. Use a number of minutes instead of 0 to switch sleep back on.</li>
+            <li>Save to an internal drive. USB sticks with FAT32 cannot hold a file of 4 GB or more.</li>
+            <li>If a page offers a torrent or a mirror for a huge file, take it. Both cope better with interruptions than one busy server.</li>
+        </ul>
+
+        <h2>Read next</h2>
+        <ul>
+            <li><a href="/blog/chrome-download-failed-network-error">Chrome "Failed - Network error" on Downloads: How to Fix It</a></li>
+            <li><a href="/blog/google-drive-download-failed">Google Drive Download Failed or Stuck? Fixes by Message</a></li>
+            <li><a href="/blog/how-multi-threaded-downloading-works">How Multi-Connection Downloads Work (With a Test)</a></li>
+        </ul>
 
         <div class="cta-row">
-            <a href="/#download" class="btn btn-primary">Download for Windows</a>
-            <a href="/blog/free-idm-alternative-windows.html" class="btn btn-ghost">A free IDM alternative →</a>
+            <a href="/#download" class="btn btn-primary">Download PDM for Windows, free</a>
+            <a href="/features/" class="btn btn-ghost">What PDM can do →</a>
         </div>
     </article>
 
@@ -110,12 +216,17 @@
                 <span>Perfect Download Manager</span>
             </div>
             <nav class="footer-nav" aria-label="Footer">
-                <a href="/#features">Features</a>
+                <a href="/features/">Features</a>
                 <a href="/#download">Download</a>
                 <a href="/#extension">Extension</a>
+                <a href="/send-links-from-phone/">Phone links</a>
+                <a href="/ai-apps/">AI apps</a>
+                <a href="/faq/">FAQ</a>
+                <a href="/alternatives/internet-download-manager/">vs IDM</a>
                 <a href="/blog/">Blog</a>
-                <a href="/privacy.html">Privacy</a>
-                <a href="mailto:support@perfectdownloadmanager.com">Support</a>
+                <a href="/changelog">Changelog</a>
+                <a href="/privacy">Privacy</a>
+                <a href="/support">Support</a>
             </nav>
             <p class="footer-copy">© <span id="year"></span> Perfect Download Manager. Made for Windows.</p>
         </div>

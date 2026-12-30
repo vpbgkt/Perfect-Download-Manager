@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>How to Shut Down Your PC When a Download Finishes</title>
+    <meta name="description" content="Three ways to turn off a Windows PC after a download: one checkbox, a short script that watches Chrome, Edge or Firefox, or a timer you can calculate." />
+    <meta name="keywords" content="shut down pc when download finishes, auto shutdown after download windows 11, shutdown after chrome download" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#2563eb" />
+
+    <meta property="og:site_name" content="Perfect Download Manager" />
+    <meta property="og:title" content="How to Shut Down Your PC When a Download Finishes" />
+    <meta property="og:description" content="Three ways to turn off a Windows PC after a download: one checkbox, a short script that watches Chrome, Edge or Firefox, or a timer you can calculate." />
+    <meta property="og:image" content="https://perfectdownloadmanager.com/assets/img/og-image.png" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://perfectdownloadmanager.com/blog/shut-down-pc-when-download-finishes" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="How to Shut Down Your PC When a Download Finishes" />
+    <meta name="twitter:description" content="Three ways to turn off a Windows PC after a download: one checkbox, a short script that watches Chrome, Edge or Firefox, or a timer you can calculate." />
+    <meta name="twitter:image" content="https://perfectdownloadmanager.com/assets/img/og-image.png" />
+
+    <link rel="icon" type="image/x-icon" href="/assets/img/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png" />
+
+    <link rel="canonical" href="https://perfectdownloadmanager.com/blog/shut-down-pc-when-download-finishes" />
+    <link rel="stylesheet" href="/assets/css/styles.css?v=1.6.0b" />
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "How to shut down your PC when a download finishes",
+      "description": "Three ways to turn off a Windows PC after a download: one checkbox, a short script that watches Chrome, Edge or Firefox, or a timer you can calculate.",
+      "image": [
+        "https://perfectdownloadmanager.com/assets/img/pdm-shut-down-when-finished.png",
+        "https://perfectdownloadmanager.com/assets/img/og-image.png"
+      ],
+      "author": {
+        "@type": "Organization",
+        "name": "Perfect Download Manager",
+        "url": "https://perfectdownloadmanager.com/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Perfect Download Manager",
+        "url": "https://perfectdownloadmanager.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://perfectdownloadmanager.com/assets/img/logo-128.png"
+        }
+      },
+      "datePublished": "2026-12-30",
+      "dateModified": "2026-12-30",
+      "inLanguage": "en",
+      "mainEntityOfPage": "https://perfectdownloadmanager.com/blog/shut-down-pc-when-download-finishes"
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://perfectdownloadmanager.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Blog",
+          "item": "https://perfectdownloadmanager.com/blog/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "How to Shut Down Your PC When a Download Finishes",
+          "item": "https://perfectdownloadmanager.com/blog/shut-down-pc-when-download-finishes"
+        }
+      ]
+    }
+    </script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="/" class="brand" aria-label="Perfect Download Manager home">
+                <img src="/assets/img/logo-48.png" alt="" width="36" height="36" />
+                <span class="brand-name">Perfect Download Manager</span>
+            </a>
+            <button class="nav-toggle" id="navToggle" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation menu">
+                <span></span><span></span><span></span>
+            </button>
+            <nav class="site-nav" id="siteNav" aria-label="Primary">
+                <a href="/features/">Features</a>
+                <a href="/#download">Download</a>
+                <a href="/#extension">Extension</a>
+                <a href="/ai-apps/">AI apps</a>
+                <a href="/faq/">FAQ</a>
+                <a href="/alternatives/internet-download-manager/">vs IDM</a>
+                <a href="/blog/">Blog</a>
+                <a href="/changelog">Changelog</a>
+                <a href="/support">Support</a>
+            </nav>
+        </div>
+    </header>
+
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Home</a> / <a href="/blog/">Blog</a> / How to Shut Down Your PC When a Download Finishes
+    </nav>
+
+    <article class="article">
+        <h1>How to shut down your PC when a download finishes</h1>
+        <p class="post-meta"><span class="blog-tag blog-how">How to</span> Published by the makers of Perfect Download Manager · Updated <time datetime="2026-12-30">30 December 2026</time></p>
+        <p class="lede">
+            Windows can shut down at a time you choose, but it has no idea when your download is ready. You need something that watches the
+            file. There are three ways, and the second one needs no extra program.
+        </p>
+
+        <h2>First, stop the PC from sleeping</h2>
+        <p>
+            Most failed overnight downloads were not failed downloads. The PC simply went to sleep after half an hour. Open Terminal and run:
+        </p>
+        <pre><code>powercfg /change standby-timeout-ac 0</code></pre>
+        <p>
+            The PC now stays awake while it is plugged in. To go back to, say, 30 minutes, run the same line with <code>30</code>. The screen may
+            still turn off. On a laptop, leave the lid open.
+        </p>
+
+        <h2>Way 1: a checkbox in a download manager</h2>
+        <p>With <a href="/">Perfect Download Manager</a>, which is free and which we make:</p>
+        <ol>
+            <li>Start the download. PDM shows a small window with its progress.</li>
+            <li>Open the <strong>Options</strong> tab.</li>
+            <li>Tick <strong>Shut down the PC</strong>, and leave that window open.</li>
+        </ol>
+        <figure class="shot">
+            <img src="/assets/img/pdm-shut-down-when-finished.png" width="620" height="252" loading="lazy" alt="The Options tab of a download in PDM. Under When the download finishes, the box Shut down the PC, with a 10-second cancel window, is ticked." />
+            <figcaption>The setting belongs to this one download.</figcaption>
+        </figure>
+        <p>When the file is complete, PDM counts down 10 seconds, and you can still choose <strong>Cancel shutdown</strong>. Good to know:</p>
+        <ul>
+            <li>PDM does not wait for your other downloads. If several are running, tick the box on the one that will finish last.</li>
+            <li>If a download is cut off by the shutdown, it is in the list as <strong>Paused</strong> the next day. Choose Resume and it carries on.</li>
+            <li>If the download fails, the PC stays on.</li>
+        </ul>
+
+        <h2>Way 2: a script for Chrome, Edge, Brave and Firefox</h2>
+        <p>
+            Browsers give an unfinished file a special ending: <code>.crdownload</code> in Chrome, Edge and Brave, <code>.part</code> in Firefox.
+            When the last of these is gone, your downloads are done. This script checks every 30 seconds. Start your downloads first, then
+            paste it into Terminal (PowerShell):
+        </p>
+        <pre><code>$folder = "$env:USERPROFILE\Downloads"
+while (Get-ChildItem "$folder\*" -Include *.crdownload, *.part) {
+    Start-Sleep -Seconds 30
+}
+shutdown /s /t 60</code></pre>
+        <p>
+            You get a minute to change your mind. <code>shutdown /a</code> cancels it. If you save your downloads somewhere else, change the
+            first line. This way does wait for all of them.
+        </p>
+        <p>Two weak spots:</p>
+        <ul>
+            <li>Old leftovers from a failed download also end in <code>.crdownload</code>. While one is there, the PC never shuts down. Delete them first.</li>
+            <li>The script cannot tell "finished" from "cancelled and removed". It shuts down in both cases.</li>
+        </ul>
+
+        <h2>Way 3: a timer</h2>
+        <p>If you know the size of the file and your speed, a timer is good enough. This one shuts down after two hours:</p>
+        <pre><code>shutdown /s /t 7200</code></pre>
+        <p>The number is in seconds. How long will it take? At full speed, without interruptions:</p>
+        <div class="compare-wrap">
+            <table class="compare-table compare-table-text">
+                <caption>Download time by size and connection speed.</caption>
+                <thead>
+                    <tr><th scope="col">File size</th><th scope="col">25 Mbps</th><th scope="col">50 Mbps</th><th scope="col">100 Mbps</th><th scope="col">300 Mbps</th></tr>
+                </thead>
+                <tbody>
+                    <tr><th scope="row">10 GB</th><td>53 min</td><td>27 min</td><td>13 min</td><td>4 min</td></tr>
+                    <tr><th scope="row">50 GB</th><td>4 h 27 min</td><td>2 h 13 min</td><td>1 h 7 min</td><td>22 min</td></tr>
+                    <tr><th scope="row">100 GB</th><td>8 h 53 min</td><td>4 h 27 min</td><td>2 h 13 min</td><td>44 min</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p>
+            Real downloads are slower than that, so double the time to be safe. The timer does not care whether the file is ready. If it is not, you need a
+            download that can <a href="/blog/resume-interrupted-downloads">resume</a>.
+        </p>
+
+        <h2>Sleep instead of shutting down?</h2>
+        <p>
+            To keep your open programs, hibernate instead: put <code>shutdown /h</code> in place of the last line of the script. If Windows says
+            hibernation is not enabled, run <code>powercfg /hibernate on</code> as administrator once.
+        </p>
+
+        <h2>Before you go to bed</h2>
+        <ul>
+            <li>Save your documents. A program with unsaved work can hold up the shutdown, or lose the work.</li>
+            <li>Check the free space on the drive.</li>
+            <li>Wait until the download has really started. A sign-in page or a question that nobody answers looks like a download until morning.</li>
+        </ul>
+
+        <h2>Read next</h2>
+        <ul>
+            <li><a href="/blog/limit-download-speed-windows">How to Limit Download Speed on Windows 10 and 11</a></li>
+            <li><a href="/blog/resume-interrupted-downloads">How to Resume a Failed Download in Chrome, Edge or Windows</a></li>
+            <li><a href="/blog/speed-up-downloads-windows">Slow Downloads on Windows? Find the Cause in 5 Minutes</a></li>
+        </ul>
+
+        <div class="cta-row">
+            <a href="/#download" class="btn btn-primary">Download PDM for Windows, free</a>
+            <a href="/features/" class="btn btn-ghost">What PDM can do →</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <img src="/assets/img/logo-48.png" alt="" width="28" height="28" />
+                <span>Perfect Download Manager</span>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="/features/">Features</a>
+                <a href="/#download">Download</a>
+                <a href="/#extension">Extension</a>
+                <a href="/send-links-from-phone/">Phone links</a>
+                <a href="/ai-apps/">AI apps</a>
+                <a href="/faq/">FAQ</a>
+                <a href="/alternatives/internet-download-manager/">vs IDM</a>
+                <a href="/blog/">Blog</a>
+                <a href="/changelog">Changelog</a>
+                <a href="/privacy">Privacy</a>
+                <a href="/support">Support</a>
+            </nav>
+            <p class="footer-copy">© <span id="year"></span> Perfect Download Manager. Made for Windows.</p>
+        </div>
+    </footer>
+
+    <script src="/assets/js/main.js" defer></script>
+</body>
+</html>

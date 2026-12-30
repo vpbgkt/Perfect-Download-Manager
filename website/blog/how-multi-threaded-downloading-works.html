@@ -3,36 +3,58 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>How Multi-Threaded Downloading Works — Perfect Download Manager</title>
-    <meta name="description" content="How multi-threaded (multi-connection) downloading works: HTTP range requests, why splitting a file into parallel segments is faster, and when it helps most on Windows." />
+    <title>How Multi-Connection Downloads Work (With a Test)</title>
+    <meta name="description" content="Download managers fetch one file in several pieces at once. How that works, how to try it yourself with curl, and what we measured on four servers." />
+    <meta name="keywords" content="how download managers work, multi threaded download, segmented downloading, http range requests" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#2563eb" />
 
-    <meta property="og:title" content="How Multi-Threaded Downloading Works" />
-    <meta property="og:description" content="HTTP range requests, parallel segments, and why multi-connection downloads are faster — explained simply." />
-    <meta property="og:image" content="/assets/img/og-image.png" />
+    <meta property="og:site_name" content="Perfect Download Manager" />
+    <meta property="og:title" content="How Multi-Connection Downloads Work (With a Test)" />
+    <meta property="og:description" content="Download managers fetch one file in several pieces at once. How that works, how to try it yourself with curl, and what we measured on four servers." />
+    <meta property="og:image" content="https://perfectdownloadmanager.com/assets/img/og-image.png" />
     <meta property="og:type" content="article" />
-    <meta property="og:url" content="https://perfectdownloadmanager.com/blog/how-multi-threaded-downloading-works.html" />
+    <meta property="og:url" content="https://perfectdownloadmanager.com/blog/how-multi-threaded-downloading-works" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="How Multi-Connection Downloads Work (With a Test)" />
+    <meta name="twitter:description" content="Download managers fetch one file in several pieces at once. How that works, how to try it yourself with curl, and what we measured on four servers." />
+    <meta name="twitter:image" content="https://perfectdownloadmanager.com/assets/img/og-image.png" />
 
     <link rel="icon" type="image/x-icon" href="/assets/img/favicon.ico" />
-    <link rel="canonical" href="https://perfectdownloadmanager.com/blog/how-multi-threaded-downloading-works.html" />
-    <link rel="stylesheet" href="/assets/css/styles.css?v=1.6.0" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png" />
+
+    <link rel="canonical" href="https://perfectdownloadmanager.com/blog/how-multi-threaded-downloading-works" />
+    <link rel="stylesheet" href="/assets/css/styles.css?v=1.6.0b" />
 
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "Article",
-      "headline": "How multi-threaded downloading works",
-      "description": "An explanation of multi-threaded, multi-connection downloading: HTTP range requests, parallel segments, reassembly, and when it speeds downloads up.",
-      "image": "https://perfectdownloadmanager.com/assets/img/og-image.png",
-      "author": { "@type": "Organization", "name": "Perfect Download Manager" },
+      "headline": "How multi-connection downloads work, and when they help",
+      "description": "Download managers fetch one file in several pieces at once. How that works, how to try it yourself with curl, and what we measured on four servers.",
+      "image": [
+        "https://perfectdownloadmanager.com/assets/img/og-image.png"
+      ],
+      "author": {
+        "@type": "Organization",
+        "name": "Perfect Download Manager",
+        "url": "https://perfectdownloadmanager.com/"
+      },
       "publisher": {
         "@type": "Organization",
         "name": "Perfect Download Manager",
-        "logo": { "@type": "ImageObject", "url": "https://perfectdownloadmanager.com/assets/img/logo-48.png" }
+        "url": "https://perfectdownloadmanager.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://perfectdownloadmanager.com/assets/img/logo-128.png"
+        }
       },
       "datePublished": "2026-07-29",
-      "dateModified": "2026-07-29",
-      "mainEntityOfPage": "https://perfectdownloadmanager.com/blog/how-multi-threaded-downloading-works.html"
+      "dateModified": "2026-12-30",
+      "inLanguage": "en",
+      "mainEntityOfPage": "https://perfectdownloadmanager.com/blog/how-multi-threaded-downloading-works"
     }
     </script>
     <script type="application/ld+json">
@@ -40,9 +62,24 @@
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://perfectdownloadmanager.com/" },
-        { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://perfectdownloadmanager.com/blog/" },
-        { "@type": "ListItem", "position": 3, "name": "How multi-threaded downloading works", "item": "https://perfectdownloadmanager.com/blog/how-multi-threaded-downloading-works.html" }
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://perfectdownloadmanager.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Blog",
+          "item": "https://perfectdownloadmanager.com/blog/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "How Multi-Connection Downloads Work (With a Test)",
+          "item": "https://perfectdownloadmanager.com/blog/how-multi-threaded-downloading-works"
+        }
       ]
     }
     </script>
@@ -61,69 +98,130 @@
                 <a href="/features/">Features</a>
                 <a href="/#download">Download</a>
                 <a href="/#extension">Extension</a>
+                <a href="/ai-apps/">AI apps</a>
+                <a href="/faq/">FAQ</a>
+                <a href="/alternatives/internet-download-manager/">vs IDM</a>
                 <a href="/blog/">Blog</a>
+                <a href="/changelog">Changelog</a>
+                <a href="/support">Support</a>
             </nav>
         </div>
     </header>
 
     <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="/blog/">Blog</a> / How multi-threaded downloading works
+        <a href="/">Home</a> / <a href="/blog/">Blog</a> / How Multi-Connection Downloads Work (With a Test)
     </nav>
 
     <article class="article">
-        <h1>How multi-threaded downloading works</h1>
+        <h1>How multi-connection downloads work, and when they help</h1>
+        <p class="post-meta"><span class="blog-tag blog-cmp">Compare</span> Published by the makers of Perfect Download Manager · Updated <time datetime="2026-12-30">30 December 2026</time></p>
         <p class="lede">
-            Multi-threaded downloading splits one file into several segments and downloads them at the same time
-            over separate connections, then stitches them back together. Because a single connection is often
-            capped by the server or by network latency, running several in parallel uses more of your available
-            bandwidth — which is why a multi-connection download manager can be noticeably faster.
+            A browser usually fetches a file from the first byte to the last, over one connection. A download manager asks for several pieces at the same time and writes each one to its place in the file. That is
+            the whole trick. You can do it by hand in two minutes, and that explains it better than any drawing.
         </p>
 
-        <h2>The single-connection bottleneck</h2>
+        <h2>Try it yourself</h2>
+        <p>Windows 10 and 11 include curl. Open Terminal, and first ask a server whether it can send parts of a file:</p>
+        <pre><code>PS&gt; curl.exe -I https://releases.ubuntu.com/24.04/SHA256SUMS
+
+HTTP/1.1 200 OK
+Last-Modified: Tue, 15 Sep 2026 19:11:11 GMT
+ETag: "37d-65b8a5059dbd8"
+Accept-Ranges: bytes
+Content-Length: 893</code></pre>
         <p>
-            A normal download opens one connection and pulls the file top to bottom. That one stream is frequently
-            limited well below your actual internet speed — by per-connection throttling on the server, by network
-            latency, or by congestion along the route. The result: your connection isn't the bottleneck, the
-            single stream is.
+            <code>Accept-Ranges: bytes</code> is the yes we want, and <code>Content-Length</code> is the size. If your file has grown since, use the new number. Now get it in two pieces, join them, and compare the result with a normal download:
         </p>
+        <pre><code>$link = "https://releases.ubuntu.com/24.04/SHA256SUMS"
+curl.exe -s -r 0-445 -o part1 $link
+curl.exe -s -r 446- -o part2 $link
+cmd /c copy /b part1+part2 whole
 
-        <h2>HTTP range requests: the key ingredient</h2>
+curl.exe -s -o direct $link
+(Get-FileHash whole).Hash -eq (Get-FileHash direct).Hash</code></pre>
         <p>
-            The HTTP protocol lets a client ask for just part of a file using a Range request — "send me bytes 0
-            to 9,999,999," for example. When a server supports range requests (most file hosts and CDNs do), a
-            download manager can request many different byte ranges at once, each on its own connection.
+            It answers <strong>True</strong>. The pieces fit together exactly. A download manager does the same with much larger pieces, all at once, and it doesn't need to join anything
+            afterwards, because every piece is written straight to its position.
         </p>
-
-        <h2>Splitting, downloading, reassembling</h2>
-        <ol>
-            <li>The manager checks the file size and whether the server accepts range requests.</li>
-            <li>It divides the file into segments and opens a connection for each.</li>
-            <li>All segments download in parallel, each writing to its correct offset on disk.</li>
-            <li>When every segment is complete, the file is already whole — no separate merge step needed.</li>
-        </ol>
-
-        <h2>When does it actually help?</h2>
         <p>
-            The gains are biggest on large files, high-latency connections, and servers that throttle each
-            connection. On a tiny file or a server that caps total bandwidth per user regardless of connections,
-            the difference is smaller. There are also diminishing returns: past a certain point, more connections
-            add overhead without adding speed, which is why PDM lets you choose fewer than its 8
-            connections per download.
+            The part of the web's rules behind this is called a <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Range_requests" rel="noopener" target="_blank">range request</a>. It is also what makes
+            <a href="/blog/resume-interrupted-downloads">resuming</a> possible.
         </p>
 
-        <h2>How PDM does it</h2>
+        <h2>Why would that be faster?</h2>
+        <p>If your line were the only limit, it wouldn't be. One connection could fill it. Three things get in the way:</p>
+        <ul>
+            <li><strong>Distance.</strong> A connection starts slowly and speeds up each time the other side confirms what arrived. If the server is on another continent, every confirmation takes longer. Eight connections speed up side by side.</li>
+            <li><strong>Lost data.</strong> When a packet gets lost, that connection slows down and has to recover. With eight, the other seven keep going.</li>
+            <li><strong>Limits per connection.</strong> Some servers give each connection a fixed speed. Eight connections then get eight shares.</li>
+        </ul>
+
+        <h2>What we measured</h2>
         <p>
-            Perfect Download Manager uses up to 8 parallel connections per file and checkpoints each segment to
-            disk continuously, so an interrupted download resumes without redownloading finished parts. When you
-            resume a paused transfer, it re-spreads the remaining bytes across all connections so it runs at full
-            speed again. See the <a href="/features/">features page</a> for the details, or
-            <a href="/blog/speed-up-downloads-windows.html">how to speed up downloads on Windows</a> for practical
-            tips.
+            We downloaded the same 24 MB with one connection and with eight, five times each, in December 2026 from a home connection. We changed the order every time, and only counted runs in which every byte arrived.
+            The tool was curl, so these numbers are about the method and not about our program.
         </p>
+        <div class="compare-wrap">
+            <table class="compare-table compare-table-text">
+                <caption>Time for the same 24 MB with one and with eight connections. Middle value of five runs, fastest and slowest in brackets.</caption>
+                <thead>
+                    <tr><th scope="col">Server</th><th scope="col">1 connection</th><th scope="col">8 connections</th></tr>
+                </thead>
+                <tbody>
+                    <tr><th scope="row">GitHub, close to us</th><td>3.0 s (2.7 to 6.1)</td><td>3.1 s (2.8 to 3.5)</td></tr>
+                    <tr><th scope="row">releases.ubuntu.com</th><td>5.7 s (5.0 to 7.4)</td><td>4.9 s (4.7 to 5.2)</td></tr>
+                    <tr><th scope="row">Ubuntu mirror at MIT, far away</th><td>12.5 s (6.4 to 23.3)</td><td>7.3 s (6.0 to 8.8)</td></tr>
+                    <tr><th scope="row">Public test server of a hosting company</th><td>Worked</td><td>6 of 8 connections refused</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p>
+            The first server is part of a network with machines near almost everyone, and there the extra connections did nothing. The mirror at MIT is far from us. There one connection was sometimes good and
+            sometimes awful, and eight were steadily good. For everyday use we find that second effect more useful than the extra speed.
+        </p>
+        <p>
+            The last server taught us something as well. Our first results for it looked wonderful, until we counted the bytes: six of the eight requests had been refused with the answer
+            "429 Too Many Requests", and a refused request is very quick. If you test this yourself, check the size of what you got.
+        </p>
+
+        <h2>How many connections are best?</h2>
+        <p>
+            More is not better without end. Every connection costs the server something, and one that feels attacked blocks you. Between 4 and 8 is a sensible range for most files. Go down to 1 or 2 when:
+        </p>
+        <ul>
+            <li>the website says so, or its downloads fail with "429", "503" or "too many connections"</li>
+            <li>the file is small. For 5 MB, opening the connections takes about as long as the download</li>
+            <li>it is a volunteer project with one small server. Be kind</li>
+        </ul>
+
+        <h2>What a good download manager does besides splitting</h2>
+        <p>
+            Splitting is the easy part. The work is in everything that goes wrong. This is how <a href="/">Perfect Download Manager</a>, which we make, deals with it:
+        </p>
+        <ul>
+            <li><strong>The server ignores the request for a part</strong> and sends the whole file. PDM notices, and goes on with one connection.</li>
+            <li><strong>The server refuses some connections.</strong> PDM lowers the number, gives the waiting pieces to the connections that work, and tries one more from time to time.</li>
+            <li><strong>The file changes in the middle.</strong> Servers label each version, that is the <code>ETag</code> above. If the label is different, joining old and new pieces would ruin the file.</li>
+            <li><strong>One piece is slower than the rest.</strong> A connection that is done takes over part of the work of a slow one, so the last megabytes do not hang on a single bad connection.</li>
+            <li><strong>The PC crashes.</strong> The progress of each piece is saved all the time, so only the missing parts are fetched.</li>
+        </ul>
+        <p>The code for all this is <a href="https://github.com/vpbgkt/Perfect-Download-Manager/tree/main/src/PDM.Core/Downloading" rel="noopener" target="_blank">open source</a>, if you would like to see how it is done.</p>
+
+        <h2>Isn't this the same as a torrent?</h2>
+        <p>
+            It is related. A torrent also collects pieces, but from many people instead of one server, and it checks each piece with a checksum. A download manager talks to the website you chose. PDM does not do torrents.
+        </p>
+
+        <h2>Read next</h2>
+        <ul>
+            <li><a href="/blog/speed-up-downloads-windows">Slow Downloads on Windows? Find the Cause in 5 Minutes</a></li>
+            <li><a href="/blog/resume-interrupted-downloads">How to Resume a Failed Download in Chrome, Edge or Windows</a></li>
+            <li><a href="/blog/free-idm-alternative-windows">5 Free IDM Alternatives for Windows, Compared (2026)</a></li>
+        </ul>
 
         <div class="cta-row">
-            <a href="/#download" class="btn btn-primary">Download PDM for Windows</a>
-            <a href="/features/" class="btn btn-ghost">See all features →</a>
+            <a href="/#download" class="btn btn-primary">Download PDM for Windows, free</a>
+            <a href="/features/" class="btn btn-ghost">What PDM can do →</a>
         </div>
     </article>
 
@@ -134,13 +232,17 @@
                 <span>Perfect Download Manager</span>
             </div>
             <nav class="footer-nav" aria-label="Footer">
-                <a href="/#features">Features</a>
+                <a href="/features/">Features</a>
                 <a href="/#download">Download</a>
                 <a href="/#extension">Extension</a>
+                <a href="/send-links-from-phone/">Phone links</a>
+                <a href="/ai-apps/">AI apps</a>
+                <a href="/faq/">FAQ</a>
                 <a href="/alternatives/internet-download-manager/">vs IDM</a>
                 <a href="/blog/">Blog</a>
-                <a href="/privacy.html">Privacy</a>
-                <a href="mailto:support@perfectdownloadmanager.com">Support</a>
+                <a href="/changelog">Changelog</a>
+                <a href="/privacy">Privacy</a>
+                <a href="/support">Support</a>
             </nav>
             <p class="footer-copy">© <span id="year"></span> Perfect Download Manager. Made for Windows.</p>
         </div>

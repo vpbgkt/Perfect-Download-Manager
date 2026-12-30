@@ -1,0 +1,11 @@
+# Old addresses with .html move for good, so that search engines keep one address per page.
+/blog/index.html /blog/ 301
+/blog/free-idm-alternative-windows.html /blog/free-idm-alternative-windows 301
+/blog/speed-up-downloads-windows.html /blog/speed-up-downloads-windows 301
+/blog/resume-interrupted-downloads.html /blog/resume-interrupted-downloads 301
+/blog/how-multi-threaded-downloading-works.html /blog/how-multi-threaded-downloading-works 301
+/blog/is-third-party-download-manager-safe.html /blog/is-third-party-download-manager-safe 301
+/blog/windows-smartscreen-warning-new-apps.html /blog/windows-smartscreen-warning-new-apps 301
+/privacy.html /privacy 301
+/support.html /support 301
+/changelog.html /changelog 301
