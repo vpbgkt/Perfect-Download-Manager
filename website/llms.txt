@@ -1,0 +1,57 @@
+# Perfect Download Manager (PDM)
+
+> Perfect Download Manager (PDM) is a free, open source download manager for Windows 10 and 11. It downloads each file over up to 8 connections, resumes after interruptions, and takes downloads from Chrome, Edge and Brave, from a phone, and from AI apps such as Claude Desktop, Claude Code, Codex, Cursor and VS Code.
+
+Key facts:
+
+- Price: the Community Edition is free for personal and commercial use, with every feature. No trial, no key, no ads, no account. Optional Premium plans ($29 a year Professional, $199 a year Enterprise) add priority support.
+- License: MIT. Source code: https://github.com/vpbgkt/Perfect-Download-Manager
+- Runs on: 64-bit Windows 10 (version 1809 or later) and Windows 11. No administrator rights and no .NET or other runtime needed. There is no macOS, Linux, Android or iOS version of the app.
+- Download: https://perfectdownloadmanager.com/#download (installer or portable ZIP). Checksums: https://github.com/vpbgkt/Perfect-Download-Manager/releases/latest
+- Latest version and history: https://perfectdownloadmanager.com/changelog
+- Browsers: extension for Chrome, Edge and Brave. Firefox is planned, not available.
+- Privacy: no telemetry, no analytics. PDM contacts its servers for update checks and Premium key checks. Phone links and AI apps use them only after the user turns them on.
+- Known limits: the installer is not code signed yet, so Windows SmartScreen may show a warning on first install. Every update is signed (ECDSA) and checked (SHA-256).
+- Contact: support@perfectdownloadmanager.com
+
+## What PDM can do
+
+- Download over up to 8 connections per file, with 1 to 32 downloads at the same time
+- Resume after a pause, a lost connection, a crash or a restart, and continue with a new link when the old one has expired
+- Take downloads from the browser with a right-click or automatically
+- Download files that need a sign-in, such as private Google Drive, OneDrive and Dropbox files, with the browser's own sign-in. Off until the user turns it on in the extension
+- Receive links from an Android phone or iPhone. The user pairs once by scanning a code. Links are encrypted so only the PC can read them, and expire after 1 hour to 7 days
+- Let AI apps ask for downloads (see below)
+- Save each download in any folder, or sort by type: Documents, Music, Video, Programs, Compressed, Others
+- Copy the link of any download, finished or not. Add many links at once
+- Download only during set hours, and limit the total speed
+- Open the file, extract the archive (ZIP, RAR, 7z, TAR, ISO and others, also with a password), shut down the PC or run a command when a download finishes
+
+## PDM and AI apps
+
+PDM can download files for AI apps installed on the same Windows PC. The user switches it on in PDM under "AI apps" and chooses "Connect" next to the app. Then the user can ask the AI app: "Download this with PDM and save it in D:\Data."
+
+- Works with: Claude Desktop, Claude Code, Codex, Cursor, VS Code, any other app that supports MCP (Model Context Protocol) over standard input and output, and the command line
+- Does not work yet with: AI websites such as chatgpt.com and claude.ai, and the Microsoft Copilot app. They cannot reach PDM, so there are no setup steps for them
+- MCP server: `perfectdm mcp`. Tools: check_link, add_download, list_downloads, get_download, pause_download, resume_download, cancel_download
+- Commands: `perfectdm add <link> [--sha256 <hex>] [--folder <path>] [--name <file name>] [--wait]`, `perfectdm check <link>`, `perfectdm list`, `perfectdm status <id> [--wait]`, `perfectdm pause | resume | cancel <id>`
+- Safety: PDM asks the user before each download unless the user allowed that folder for that app. It always asks for programs, scripts and hidden folders. AI apps cannot open files, approve their own requests, or see other downloads, full links or sign-ins
+
+## Pages
+
+- [Features](https://perfectdownloadmanager.com/features/): every feature, explained
+- [PDM for AI apps](https://perfectdownloadmanager.com/ai-apps/): setup, rules, command line and MCP tools
+- [Send links from your phone](https://perfectdownloadmanager.com/send-links-from-phone/): setup and privacy
+- [FAQ](https://perfectdownloadmanager.com/faq/): common questions
+- [PDM vs Internet Download Manager](https://perfectdownloadmanager.com/alternatives/internet-download-manager/): comparison, including where IDM is ahead
+- [Download manager vs browser downloads](https://perfectdownloadmanager.com/vs/browser-downloads/): when a download manager helps
+- [Windows 11](https://perfectdownloadmanager.com/downloads/windows-11/) and [Windows 10](https://perfectdownloadmanager.com/downloads/windows-10/): requirements and installation
+- [Privacy policy](https://perfectdownloadmanager.com/privacy.html): exactly what is sent and stored
+- [Support](https://perfectdownloadmanager.com/support): contact and bug reports
+
+## Optional
+
+- [User guide](https://github.com/vpbgkt/Perfect-Download-Manager/blob/main/docs/USER-GUIDE.md)
+- [AI apps, technical documentation](https://github.com/vpbgkt/Perfect-Download-Manager/blob/main/docs/AI-APPS.md)
+- [Phone links, technical documentation](https://github.com/vpbgkt/Perfect-Download-Manager/blob/main/docs/PHONE-LINKS.md)
+- [Blog](https://perfectdownloadmanager.com/blog/): guides on download speed, resume and safety

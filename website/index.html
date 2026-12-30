@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Perfect Download Manager 1.5.5 — Free Download Manager (PDM) for Windows</title>
-    <meta name="description" content="Download Perfect Download Manager (PDM) free for Windows 10 &amp; 11. A fast multi-connection download manager with reliable resume, Chrome/Edge integration, and a modern Fluent UI. Free IDM alternative — no ads, no telemetry." />
-    <meta name="keywords" content="Perfect Download Manager, PDM, PDM download, download manager, free download manager, download manager for Windows, IDM alternative, multi-connection downloader, resume downloads" />
+    <meta name="description" content="Perfect Download Manager (PDM) is a free, open source download manager for Windows 10 &amp; 11: fast, resumable downloads from your browser, your phone and AI apps like Claude and Cursor. No ads." />
+    <meta name="keywords" content="Perfect Download Manager, PDM, PDM download, download manager, free download manager, download manager for Windows, IDM alternative, multi-connection downloader, resume downloads, send link from phone to PC, AI download manager, MCP download manager" />
     <meta name="author" content="Perfect Download Manager" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#2563eb" />
@@ -13,14 +13,14 @@
     <!-- Open Graph / Twitter Card -->
     <meta property="og:site_name" content="Perfect Download Manager" />
     <meta property="og:title" content="Perfect Download Manager — Free Download Manager for Windows" />
-    <meta property="og:description" content="Download PDM free for Windows 10 &amp; 11. Faster downloads, reliable resume, Chrome/Edge integration, modern Fluent UI. No ads, no telemetry." />
+    <meta property="og:description" content="Free and open source. 8 connections per download, resume, browser extension, links from your phone, and downloads for AI apps. No ads, no telemetry." />
     <meta property="og:image" content="https://perfectdownloadmanager.com/assets/img/og-image.png" />
     <meta property="og:image:alt" content="Perfect Download Manager for Windows" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://perfectdownloadmanager.com/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Perfect Download Manager — Free Download Manager for Windows" />
-    <meta name="twitter:description" content="Download PDM free for Windows 10 &amp; 11. Faster downloads, reliable resume, Chrome/Edge integration." />
+    <meta name="twitter:description" content="Free and open source download manager for Windows 10 &amp; 11, for your browser, phone and AI apps." />
     <meta name="twitter:image" content="https://perfectdownloadmanager.com/assets/img/og-image.png" />
 
     <!-- Favicons -->
@@ -30,7 +30,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png" />
 
     <link rel="canonical" href="https://perfectdownloadmanager.com/" />
-    <link rel="stylesheet" href="/assets/css/styles.css" />
+    <link rel="stylesheet" href="/assets/css/styles.css?v=1.6.0" />
 
     <!-- Structured data: helps search engines show PDM as a downloadable Windows app
          with a rich result for queries like "PDM download" / "Perfect Download Manager". -->
@@ -41,12 +41,34 @@
       "name": "Perfect Download Manager",
       "alternateName": "PDM",
       "applicationCategory": "UtilitiesApplication",
+      "applicationSubCategory": "Download manager",
       "operatingSystem": "Windows 10, Windows 11",
       "softwareVersion": "1.5.5",
       "url": "https://perfectdownloadmanager.com/",
       "downloadUrl": "https://pdm-updates-452359090613-aps1.s3.ap-south-1.amazonaws.com/downloads/PDM-1.5.5.msi",
       "installUrl": "https://perfectdownloadmanager.com/#download",
-      "description": "Perfect Download Manager (PDM) is a free multi-connection download manager for Windows 10 and 11 with reliable resume, Chrome and Edge browser integration, and a modern Fluent UI.",
+      "description": "Perfect Download Manager (PDM) is a free, open source download manager for Windows 10 and 11. It downloads over up to 8 connections, resumes after interruptions, and takes downloads from Chrome, Edge and Brave, from a phone, and from AI apps such as Claude and Cursor.",
+      "featureList": [
+        "Up to 8 connections per download",
+        "Resume after a pause, lost connection, crash or restart",
+        "Browser extension for Chrome, Edge and Brave",
+        "Downloads that need a sign-in, using the browser's sign-in (optional)",
+        "Send links from an Android phone or iPhone to the PC, end-to-end encrypted",
+        "AI apps: Claude Desktop, Claude Code, Codex, Cursor, VS Code and other MCP apps can ask PDM to download files",
+        "Command line tool: perfectdm",
+        "Choose the folder for each download, or sort by file type",
+        "Copy the link of any download",
+        "Schedule and global speed limit",
+        "Open, extract or shut down when a download finishes",
+        "Signed and checked automatic updates",
+        "No ads, no telemetry, no account"
+      ],
+      "softwareRequirements": "64-bit Windows 10 version 1809 or later, or Windows 11",
+      "isAccessibleForFree": true,
+      "license": "https://opensource.org/license/mit",
+      "releaseNotes": "https://perfectdownloadmanager.com/changelog",
+      "softwareHelp": "https://perfectdownloadmanager.com/faq/",
+      "sameAs": "https://github.com/vpbgkt/Perfect-Download-Manager",
       "image": "https://perfectdownloadmanager.com/assets/img/og-image.png",
       "offers": {
         "@type": "Offer",
@@ -67,23 +89,83 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Is PDM free?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Perfect Download Manager Community Edition is 100% free and open source under the MIT License — free forever for personal and commercial use. Optional premium support plans are available (no feature restrictions)." }
+          "name": "What is Perfect Download Manager (PDM)?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Perfect Download Manager, or PDM, is a free and open source download manager for Windows 10 and 11. It downloads each file over up to 8 connections at once, continues after a lost connection or a restart, and sorts finished files into folders. Downloads can come from a link you paste, from Chrome, Edge or Brave, from your phone, or from an AI app such as Claude Code or Cursor."
+          }
         },
         {
           "@type": "Question",
-          "name": "Does it work on Windows 10?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. PDM supports 64-bit Windows 10 (version 1809 or later) and Windows 11. It runs on the .NET 10 Desktop Runtime, which the installer sets up automatically if it isn't already present." }
+          "name": "Is Perfect Download Manager free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. PDM Community Edition is free and open source under the MIT License, for personal and commercial use. There is no trial, no key, no ads and no sign-up. The source code is on GitHub. Optional Premium plans ($29 a year Professional, $199 a year Enterprise) add priority support. Every feature is in the free edition."
+          }
         },
         {
           "@type": "Question",
-          "name": "How is it different from Internet Download Manager (IDM)?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Same core idea (multi-connection downloads and browser integration) with a different implementation. PDM is built on modern .NET 10 with a Fluent-styled WPF UI, ships an MV3 browser extension with strict safety filters, and uses ECDSA-signed auto-updates. Free and open source (MIT License). See the full PDM vs IDM comparison at /alternatives/internet-download-manager/." }
+          "name": "Does PDM work on Windows 10 and Windows 11?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, on 64-bit Windows 10 (version 1809 or later) and Windows 11. PDM brings everything it needs, so there is no .NET or other runtime to install, and setup needs no administrator rights."
+          }
         },
         {
           "@type": "Question",
-          "name": "Does it phone home?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No telemetry, no analytics, no ads. The app contacts our servers only for license validation (if you activate a license) and to check for updates." }
+          "name": "Can Claude, Codex, Cursor or other AI apps download files with PDM?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. PDM connects to Claude Desktop, Claude Code, Codex, Cursor, VS Code and other apps on your PC that support MCP, the Model Context Protocol. There is also a command, perfectdm, for scripts and coding agents. PDM asks you before a download starts, unless you allowed that folder. See PDM for AI apps."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I send a download link from my phone to my PC?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Scan a code once to pair your phone, then use Share &gt; PDM on Android, or a shortcut or the PDM web page on iPhone. The link arrives in PDM on your PC, where you choose whether to open it. It works on different networks, needs no account, and only your PC can read the link. See Send links from your phone."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can PDM download files that need a sign-in, such as private Google Drive files?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Turn on Use my browser sign-in for downloads in the PDM browser extension. PDM can then download files you can open in your browser, such as private Google Drive, OneDrive and Dropbox files, members areas and company portals. It is off until you turn it on. The sign-in stays on your PC, is sent only to the site it belongs to, is kept encrypted while the download is unfinished, and is deleted when it ends."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How is PDM different from Internet Download Manager (IDM)?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Both split a file over several connections, resume it and work with your browser. PDM is free and open source, while IDM is paid after a trial. PDM also takes links from your phone and downloads for AI apps. IDM supports Firefox and has a code-signed installer, which PDM does not have yet. See the PDM vs IDM comparison."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does PDM collect any data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No telemetry, no analytics, no ads and no account. By itself, PDM contacts our servers only to check for updates and, if you use a Premium key, to check that key. Two optional features also use our servers, and both are off until you turn them on: phone links pass through our relay encrypted, so we cannot read them, and AI apps need a small helper that is downloaded from our update server. Details are in the privacy policy."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does Windows warn me when I install PDM?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The installer is not code signed yet, so Windows SmartScreen shows \"Windows protected your PC\" for an app it does not know. Choose More info, then Run anyway. A code-signing certificate is planned, without a firm date."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where do I report a bug or get help?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Email support@perfectdownloadmanager.com or see the support page. Attaching your logs from %LOCALAPPDATA%\\PerfectDownloadManager\\logs helps us fix it faster."
+          }
         }
       ]
     }
@@ -97,8 +179,9 @@
       "url": "https://perfectdownloadmanager.com/",
       "logo": "https://perfectdownloadmanager.com/assets/img/logo-48.png",
       "email": "support@perfectdownloadmanager.com",
-      "description": "Perfect Download Manager (PDM) is a free multi-connection download manager for Windows 10 and 11 with reliable resume, browser integration, and no telemetry.",
+      "description": "Makers of Perfect Download Manager (PDM), a free, open source download manager for Windows 10 and 11.",
       "sameAs": [
+        "https://github.com/vpbgkt/Perfect-Download-Manager",
         "https://chromewebstore.google.com/detail/perfect-download-manager/phbbcmofdbbojilmcpaghnafpamnocom",
         "https://whatsapp.com/channel/0029VbD6BsnDJ6Gx5LoXHr2I"
       ]
@@ -137,13 +220,13 @@
                     <span class="eyebrow">v<span data-version>1.5.5</span> · Free for Windows 10 &amp; 11</span>
                     <h1>Faster downloads.<br /><span class="accent">Reliable resume.</span></h1>
                     <p class="lede">
-                        PDM splits every file into up to 8 parallel connections, resumes reliably after any interruption, and hands off downloads from Chrome and Edge — all inside a modern Fluent-styled Windows UI.
+                        PDM is a free download manager for Windows. It downloads over up to 8 connections at once, resumes after any interruption, and takes downloads from your browser, your phone and your AI apps.
                     </p>
                     <div class="cta-row">
                         <a href="#download" class="btn btn-primary">Download for Windows</a>
                         <a href="#features" class="btn btn-ghost">See what's inside</a>
                     </div>
-                    <p class="hero-note">Open Source (MIT) · No ads · No sign-in · No telemetry</p>
+                    <p class="hero-note">Open source (MIT) · No ads · No account · No telemetry</p>
                 </div>
                 <div class="hero-visual" aria-hidden="true">
                     <div class="hero-card">
@@ -191,11 +274,60 @@
         <!-- Why PDM -->
         <section id="features" class="section">
             <div class="container">
-                <h2 class="section-title">Why thousands choose Perfect Download Manager</h2>
+                <h2 class="section-title">What is Perfect Download Manager?</h2>
                 <p class="section-lede">
-                    Professional download management that actually works. See the difference.
+                    PDM is a free, open source app that replaces your browser's downloads on Windows 10 and 11. Everything here is in the free edition.
                 </p>
-                
+
+                <div class="feature-grid">
+                    <a class="feature" href="/features/#speed">
+                        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+                        <h3>Fast downloads</h3>
+                        <p>Splits each file over up to 8 connections, so you use more of your bandwidth.</p>
+                    </a>
+                    <a class="feature" href="/features/#resume">
+                        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/></svg></div>
+                        <h3>Reliable resume</h3>
+                        <p>Continues where it stopped after lost Wi-Fi, a crash or a restart.</p>
+                    </a>
+                    <a class="feature" href="/features/#browser">
+                        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 9h18M6 7h.01M9 7h.01"/></svg></div>
+                        <h3>Browser extension</h3>
+                        <p>Sends downloads from Chrome, Edge and Brave to PDM, with a right-click or automatically.</p>
+                    </a>
+                    <a class="feature" href="/features/#sign-in">
+                        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+                        <h3>Files that need a sign-in</h3>
+                        <p>Downloads private Google Drive, OneDrive and Dropbox files with your browser's sign-in, if you turn that on.</p>
+                    </a>
+                    <a class="feature" href="/send-links-from-phone/">
+                        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10v20H7zM11 18h2"/></svg></div>
+                        <h3>Links from your phone</h3>
+                        <p>Share a link on Android or iPhone and open it on your PC. Encrypted, with no account.</p>
+                    </a>
+                    <a class="feature" href="/ai-apps/">
+                        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01M2 12v3M22 12v3"/></svg></div>
+                        <h3>Works with AI apps</h3>
+                        <p>Claude, Codex, Cursor and other AI apps can ask PDM to download files. You approve them.</p>
+                    </a>
+                    <a class="feature" href="/features/#organize">
+                        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg></div>
+                        <h3>Files where you want them</h3>
+                        <p>Pick a folder for each download, or let PDM sort them by type. Copy any download's link again.</p>
+                    </a>
+                    <a class="feature" href="/features/#schedule">
+                        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2"/></svg></div>
+                        <h3>Schedule and limits</h3>
+                        <p>Download only during set hours, limit the speed, and open, extract or shut down at the end.</p>
+                    </a>
+                    <a class="feature" href="/features/#privacy">
+                        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6zM9 12l2 2 4-4"/></svg></div>
+                        <h3>Private and open source</h3>
+                        <p>No ads, no telemetry, no account. Every update is signed and checked before it installs.</p>
+                    </a>
+                </div>
+
+                <h3 class="subsection-title">PDM compared with browser downloads</h3>
                 <div class="comparison-table-wrapper">
                     <table class="comparison-table">
                         <thead>
@@ -226,7 +358,7 @@
                                 <td><strong>Download Speed</strong></td>
                                 <td class="pdm-col">
                                     <span class="check">✓</span>
-                                    <div class="feature-desc"><strong>Up to 10× faster</strong> with 8 parallel connections.</div>
+                                    <div class="feature-desc"><strong>Up to 8 parallel connections</strong>, so large files use more of your bandwidth.</div>
                                 </td>
                                 <td>
                                     <span class="cross">✗</span>
@@ -278,15 +410,15 @@
                         <h3>Installer</h3>
                         <p>One-click setup with Start Menu shortcut, per-user install, no admin required. Self-contained — no .NET runtime needed.</p>
                         <a class="btn btn-primary btn-block" id="dlMsi" data-download="msi" href="https://pdm-updates-452359090613-aps1.s3.ap-south-1.amazonaws.com/downloads/PDM-1.5.5.msi" rel="noopener">
-                            Download for Windows<span data-size="msi"> · 19 MB</span>
+                            Download for Windows<span data-size="msi"> · 21 MB</span>
                         </a>
-                        <p class="download-meta">SHA-256 published with every release</p>
+                        <p class="download-meta"><a href="https://github.com/vpbgkt/Perfect-Download-Manager/releases/latest">SHA-256 checksums on GitHub</a></p>
                     </div>
                     <div class="download-card">
                         <h3>Portable ZIP</h3>
                         <p>Unzip anywhere and run <code>PDM.exe</code>. Great for USB sticks and testing. Self-contained — no .NET runtime needed.</p>
                         <a class="btn btn-ghost btn-block" id="dlZip" data-download="zip" href="https://pdm-updates-452359090613-aps1.s3.ap-south-1.amazonaws.com/stable/pdm-1.5.5.zip" rel="noopener">
-                            Download ZIP<span data-size="zip"> · 23 MB</span>
+                            Download ZIP<span data-size="zip"> · 25 MB</span>
                         </a>
                         <p class="download-meta">Same app as the installer, just unpacked</p>
                     </div>
@@ -296,8 +428,8 @@
                     Windows SmartScreen may show a "Windows protected your PC" prompt. Click
                     <strong>More info → Run anyway</strong> to continue. A code-signing certificate is
                     the permanent fix and is planned (no firm date yet). In the meantime every update is
-                    ECDSA-signed and SHA-256 verified before it installs, and you can check the published
-                    SHA-256 against your download.
+                    ECDSA-signed and SHA-256 verified before it installs, and you can compare your download with the
+                    <a href="https://github.com/vpbgkt/Perfect-Download-Manager/releases/latest">checksums on GitHub</a>.
                 </p>
                 <div class="install-steps">
                     <h3>Install in three steps</h3>
@@ -322,14 +454,13 @@
                     <div class="split-copy">
                         <h2 class="section-title">Grab downloads straight from the browser</h2>
                         <p>
-                            The PDM browser extension adds a "Download with PDM" right-click menu on every link, image, and media element. Optional auto-intercept can hand off the browser's own downloads too — with IDM-style safety filters so old files and prefetched resources never leak through.
+                            The PDM browser extension adds "Download with PDM" to the right-click menu of links, images, video and audio. It can also hand the browser's own downloads to PDM, and PDM asks before it starts one.
                         </p>
                         <ul class="check-list">
                             <li>Available on the Chrome Web Store</li>
-                            <li>Manifest V3 compatible</li>
-                            <li>Chrome, Edge, and Brave supported today</li>
-                            <li>Firefox port planned</li>
-                            <li>No broad host permissions</li>
+                                                        <li>Works in Chrome, Edge and Brave</li>
+                            <li>Downloads files that need a sign-in, if you turn that on</li>
+                            <li>Asks for access to sites only when you turn that on</li>
                         </ul>
                         <div class="cta-row">
                             <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/perfect-download-manager/phbbcmofdbbojilmcpaghnafpamnocom" rel="noopener" target="_blank">Add to Chrome — free</a>
@@ -353,34 +484,107 @@
             </div>
         </section>
 
+        <!-- Links from a phone -->
+        <section id="phone" class="section section-alt">
+            <div class="container">
+                <div class="split">
+                    <div class="split-visual">
+                        <img class="shot-img" src="/assets/img/phone-links-window.png" width="600" height="551" loading="lazy" alt="Links from a phone in PDM, grouped into New, Not opened and Opened, each with an Open button." />
+                    </div>
+                    <div class="split-copy">
+                        <h2 class="section-title">Send links from your phone</h2>
+                        <p>
+                            Found a file on your phone? Share the link to PDM and it appears on your PC, where you choose whether to open it.
+                        </p>
+                        <ul class="check-list">
+                            <li>Pair once by scanning a code, with no account and no app store</li>
+                            <li>Android and iPhone, on any network</li>
+                            <li>Encrypted, so only your PC can read the link</li>
+                            <li>Links expire after the time you choose</li>
+                        </ul>
+                        <div class="cta-row">
+                            <a class="btn btn-ghost" href="/send-links-from-phone/">How phone links work →</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI apps -->
+        <section id="ai-apps" class="section">
+            <div class="container">
+                <div class="split">
+                    <div class="split-copy">
+                        <h2 class="section-title">Let your AI apps download with PDM</h2>
+                        <p>
+                            Tell your AI: "Download this with PDM and save it in D:\Data." PDM asks you, then downloads the file with resume and a checksum check.
+                        </p>
+                        <ul class="check-list">
+                            <li>Claude Desktop, Claude Code, Codex, Cursor and VS Code</li>
+                            <li>Any other app that supports MCP, and a command line</li>
+                            <li>Asks you first, and always for programs</li>
+                            <li>Off until you switch it on</li>
+                        </ul>
+                        <p class="hero-note">For AI apps installed on your PC. AI websites such as chatgpt.com and claude.ai can't use it yet.</p>
+                        <div class="cta-row">
+                            <a class="btn btn-ghost" href="/ai-apps/">How PDM works with AI apps →</a>
+                        </div>
+                    </div>
+                    <div class="split-visual">
+                        <img class="shot-img" src="/assets/img/ai-request-window.png" width="520" height="337" loading="lazy" alt="PDM asks whether Claude Desktop may download a file, and shows its name, size, site and folder." />
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- FAQ -->
         <section id="faq" class="section section-alt">
             <div class="container">
                 <h2 class="section-title">Frequently asked questions</h2>
                 <div class="faq-list">
                     <details class="faq">
-                        <summary>Is PDM free?</summary>
-                        <p>Yes. Perfect Download Manager Community Edition is <strong>100% free and open source</strong> under the MIT License. All features are free forever. Optional <a href="#pricing">premium support plans</a> are available for priority assistance, but they don't unlock any features — just faster support response times.</p>
+                        <summary>What is Perfect Download Manager (PDM)?</summary>
+                        <p>Perfect Download Manager, or PDM, is a free and open source download manager for Windows 10 and 11. It downloads each file over up to 8 connections at once, continues after a lost connection or a restart, and sorts finished files into folders.</p>
+                        <p>Downloads can come from a link you paste, from Chrome, Edge or Brave, <a href="/send-links-from-phone/">from your phone</a>, or <a href="/ai-apps/">from an AI app</a> such as Claude Code or Cursor.</p>
                     </details>
                     <details class="faq">
-                        <summary>Does it work on Windows 10?</summary>
-                        <p>Yes. PDM supports 64-bit Windows 10 (version 1809 or later) and Windows 11. It runs on the .NET 10 Desktop Runtime, which the installer sets up automatically if it isn't already present — nothing to install separately.</p>
+                        <summary>Is Perfect Download Manager free?</summary>
+                        <p>Yes. PDM Community Edition is <strong>free and open source</strong> under the MIT License, for personal and commercial use. There is no trial, no key, no ads and no sign-up. The source code is <a href="https://github.com/vpbgkt/Perfect-Download-Manager">on GitHub</a>.</p>
+                        <p>Optional Premium plans ($29 a year Professional, $199 a year Enterprise) add priority support. Every feature is in the free edition.</p>
                     </details>
                     <details class="faq">
-                        <summary>How is it different from Internet Download Manager (IDM)?</summary>
-                        <p>Same core idea (multi-connection, browser integration), a different implementation. PDM is built on modern .NET 10 with a Fluent-styled WPF UI, ships an MV3 browser extension with strict safety filters, and uses ECDSA-signed auto-updates. Free and open source (MIT License). See the full <a href="/alternatives/internet-download-manager/">PDM vs IDM comparison</a>.</p>
+                        <summary>Does PDM work on Windows 10 and Windows 11?</summary>
+                        <p>Yes, on 64-bit Windows 10 (version 1809 or later) and Windows 11. PDM brings everything it needs, so there is no .NET or other runtime to install, and setup needs no administrator rights.</p>
                     </details>
                     <details class="faq">
-                        <summary>Does it phone home?</summary>
-                        <p>No telemetry, no analytics, no ads. The app contacts our servers only for two things: license validation (only if you activate a license) and checking for updates. Both requests are minimal and documented in our <a href="/privacy.html">privacy policy</a>.</p>
+                        <summary>Can Claude, Codex, Cursor or other AI apps download files with PDM?</summary>
+                        <p>Yes. PDM connects to Claude Desktop, Claude Code, Codex, Cursor, VS Code and other apps on your PC that support MCP, the Model Context Protocol. There is also a command, <code>perfectdm</code>, for scripts and coding agents. PDM asks you before a download starts, unless you allowed that folder. See <a href="/ai-apps/">PDM for AI apps</a>.</p>
                     </details>
                     <details class="faq">
-                        <summary>Where do I report a bug?</summary>
-                        <p>Email <a href="mailto:support@perfectdownloadmanager.com">support@perfectdownloadmanager.com</a>. Reports with logs attached (from <code>%LOCALAPPDATA%\PerfectDownloadManager\logs</code>) get fixed fastest.</p>
+                        <summary>Can I send a download link from my phone to my PC?</summary>
+                        <p>Yes. Scan a code once to pair your phone, then use <strong>Share &gt; PDM</strong> on Android, or a shortcut or the PDM web page on iPhone. The link arrives in PDM on your PC, where you choose whether to open it. It works on different networks, needs no account, and only your PC can read the link. See <a href="/send-links-from-phone/">Send links from your phone</a>.</p>
                     </details>
                     <details class="faq">
-                        <summary>Is my code signing certificate needed?</summary>
-                        <p>The MSI is currently unsigned, so Windows SmartScreen may warn you on first install — click "More info" then "Run anyway." A code-signing certificate is the permanent fix and is planned, though we don't have a firm date yet. The auto-updater itself is already safe: every update package is ECDSA-signed and SHA-256 verified before it runs.</p>
+                        <summary>Can PDM download files that need a sign-in, such as private Google Drive files?</summary>
+                        <p>Yes. Turn on <strong>Use my browser sign-in for downloads</strong> in the PDM browser extension. PDM can then download files you can open in your browser, such as private Google Drive, OneDrive and Dropbox files, members areas and company portals.</p>
+                        <p>It is off until you turn it on. The sign-in stays on your PC, is sent only to the site it belongs to, is kept encrypted while the download is unfinished, and is deleted when it ends.</p>
+                    </details>
+                    <details class="faq">
+                        <summary>How is PDM different from Internet Download Manager (IDM)?</summary>
+                        <p>Both split a file over several connections, resume it and work with your browser. PDM is free and open source, while IDM is paid after a trial. PDM also takes links from your phone and downloads for AI apps. IDM supports Firefox and has a code-signed installer, which PDM does not have yet. See the <a href="/alternatives/internet-download-manager/">PDM vs IDM comparison</a>.</p>
+                    </details>
+                    <details class="faq">
+                        <summary>Does PDM collect any data?</summary>
+                        <p>No telemetry, no analytics, no ads and no account. By itself, PDM contacts our servers only to check for updates and, if you use a Premium key, to check that key.</p>
+                        <p>Two optional features also use our servers, and both are off until you turn them on: phone links pass through our relay encrypted, so we cannot read them, and AI apps need a small helper that is downloaded from our update server. Details are in the <a href="/privacy.html">privacy policy</a>.</p>
+                    </details>
+                    <details class="faq">
+                        <summary>Why does Windows warn me when I install PDM?</summary>
+                        <p>The installer is not code signed yet, so Windows SmartScreen shows "Windows protected your PC" for an app it does not know. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. A code-signing certificate is planned, without a firm date.</p>
+                    </details>
+                    <details class="faq">
+                        <summary>Where do I report a bug or get help?</summary>
+                        <p>Email <a href="mailto:support@perfectdownloadmanager.com">support@perfectdownloadmanager.com</a> or see the <a href="/support">support page</a>. Attaching your logs from <code>%LOCALAPPDATA%\PerfectDownloadManager\logs</code> helps us fix it faster.</p>
                     </details>
                 </div>
                 <p style="text-align:center; margin-top:32px;">
@@ -409,10 +613,11 @@
                             <li>✅ All core download features</li>
                             <li>✅ Multi-connection (up to 8 per download)</li>
                             <li>✅ No trial, no time limit, no key</li>
-                            <li>✅ Browser integration</li>
+                            <li>✅ Browser extension and sign-in downloads</li>
+                            <li>✅ Links from your phone</li>
                             <li>✅ Auto-updates</li>
                             <li>✅ Categories & scheduling</li>
-                            <li>✅ AI-powered features (coming soon)</li>
+                            <li>✅ Works with AI apps (Claude, Codex, Cursor)</li>
                             <li>✅ 100% open source (MIT License)</li>
                             <li>📧 Community support (GitHub)</li>
                         </ul>
@@ -471,9 +676,12 @@
                 <span>Perfect Download Manager</span>
             </div>
             <nav class="footer-nav" aria-label="Footer">
-                <a href="#features">Features</a>
+                <a href="/features/">Features</a>
                 <a href="#download">Download</a>
                 <a href="#extension">Extension</a>
+                <a href="/send-links-from-phone/">Phone links</a>
+                <a href="/ai-apps/">AI apps</a>
+                <a href="/faq/">FAQ</a>
                 <a href="/alternatives/internet-download-manager/">vs IDM</a>
                 <a href="/blog/">Blog</a>
                 <a href="/changelog">Changelog</a>

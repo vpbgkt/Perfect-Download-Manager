@@ -6,7 +6,7 @@
 
 A high-performance, open source download manager for Windows 10/11 — a modern alternative to Internet Download Manager. Built with .NET 10 and designed for speed, reliability, and extensibility.
 
-🌟 **[PerfectDownloadManager.com](https://PerfectDownloadManager.com)** | 📚 **[Documentation](docs/)** | 💬 **[Community](https://github.com/yourusername/PDM/discussions)** | 🐛 **[Issues](https://github.com/yourusername/PDM/issues)**
+🌟 **[PerfectDownloadManager.com](https://PerfectDownloadManager.com)** | 📚 **[Documentation](docs/)** | 🐛 **[Issues](https://github.com/vpbgkt/Perfect-Download-Manager/issues)**
 
 ---
 
@@ -29,10 +29,13 @@ Perfect Download Manager Community Edition is **100% free and open source** unde
 - ✅ All core download features (up to 8 connections per download, resume, queue management)
 - ✅ No trial, no time limit, no license key
 - ✅ Modern Avalonia UI, native (NativeAOT) for fast start-up
-- ✅ Browser integration (Chrome, Edge, Brave)
+- ✅ Browser integration (Chrome, Edge, Brave), including downloads that need your sign-in
+- ✅ [Links from your phone](docs/PHONE-LINKS.md), encrypted, with no account
+- ✅ [AI apps](docs/AI-APPS.md): Claude, Codex, Cursor and other MCP apps can ask PDM to download files
+- ✅ Choose the folder for each download, and copy any download's link
 - ✅ Automatic updates
 - ✅ Categories, scheduling, and notifications
-- ✅ Community support via GitHub Discussions
+- ✅ Community support via GitHub Issues
 
 ### 💎 Premium Support Plans
 Help sustain development and get priority assistance:
@@ -64,12 +67,19 @@ Help sustain development and get priority assistance:
 - **PDM.Infrastructure** — SQLite catalog, `DownloadManager`, quiet-hours scheduler, categories, post-download hook.
 - **PDM.Licensing** — Community / Premium editions (see [docs/EDITIONS.md](docs/EDITIONS.md)), signed license tokens, grace period, hardware binding, DPAPI-encrypted store.
 - **PDM.Updater** — signed manifest fetch (ECDSA P-256), SHA-256 package verification, staging, release channels.
-- **PDM.App.Avalonia** — the desktop app: Avalonia UI built with NativeAOT (no .NET install needed), system tray, drag-and-drop, single-instance, Serilog rolling file logs. Its view models live in **PDM.App.Core**, its Windows integration in **PDM.Platform.Windows**.
+- **PDM.App.Avalonia** — the desktop app: Avalonia UI built with NativeAOT (no .NET install needed), system tray, single-instance, Serilog rolling file logs. Its view models live in **PDM.App.Core**, its Windows integration in **PDM.Platform.Windows**.
 - **PDM.NativeHost** / **PDM.UpdateLauncher** — the browser-extension bridge and the update installer.
 - **PDM.Cli** — thin command-line front end used to exercise the engine.
 - **xUnit** — about 260 tests across 7 projects, all passing.
 
-## 🤖 AI-Powered Features (Coming Soon)
+## 🤖 PDM for AI apps
+
+PDM includes a local MCP server and a command line, `perfectdm`. Claude Desktop, Claude Code, Codex, Cursor, VS Code and
+other AI apps on the same PC can ask PDM to download files, with resume and SHA-256 checks. PDM asks the user first, and
+the feature is off until it is switched on. AI websites such as chatgpt.com and claude.ai can't use it yet.
+See **[docs/AI-APPS.md](docs/AI-APPS.md)**.
+
+### Planned AI features
 
 Thanks to support from AI partners, we're building intelligent features powered by Claude API:
 
@@ -88,6 +98,8 @@ Thanks to support from AI partners, we're building intelligent features powered 
 ### User Documentation
 - **[docs/USER-GUIDE.md](docs/USER-GUIDE.md)** — end-user manual (install, download, settings)
 - **[docs/BROWSER-EXTENSION.md](docs/BROWSER-EXTENSION.md)** — Chrome/Edge/Brave extension setup
+- **[docs/PHONE-LINKS.md](docs/PHONE-LINKS.md)** — send links from your phone
+- **[docs/AI-APPS.md](docs/AI-APPS.md)** — connect AI apps and the command line
 
 ### Developer Documentation
 - **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — system design, modules, data flow
@@ -136,10 +148,9 @@ dotnet run --project src/PDM.App.Avalonia
 You should see the main window. The Community Edition runs without any trial limitations or license prompts.
 
 Try:
-- **Add Download** → paste a URL and hit Enter.
-- **Add Many** → paste one URL per line.
-- **Drag a link** from any browser onto the window.
-- Right-click a download for pause/resume/open/show-in-folder/remove.
+- **Add download** → paste a URL and hit Enter.
+- The arrow next to it → **Bulk add** → paste one URL per line.
+- Right-click a download for pause/resume/open/show-in-folder/copy link/remove.
 - **Settings** → adjust connections, speed cap, overwrite policy, quiet-hours schedule, notifications, theme.
 - **Check for Updates** → automatic update checking keeps you on the latest version.
 
@@ -181,10 +192,9 @@ Press Ctrl+C to pause; re-run the same command to resume from persisted state.
 
 ### Desktop app (Stage 3 + 5)
 
-- WPF-UI FluentWindow with Mica; theme selector (Light / Dark / System).
+- Avalonia window; theme selector (Light / Dark / System) and accent colors.
 - Downloads grid with progress bars, speed, ETA, active connections, status.
-- Toolbar: **Add Download**, **Add Many** (paste many URLs), **Resume**, **Pause**, **Remove**, **Settings**, **License**, **Check for Updates**.
-- **Drag-and-drop** URLs from any browser.
+- Toolbar: **Add download** (with **Bulk add** and **Send links from phone**), **Resume**, **Pause**, **Copy link**, **Delete**, **Open browser**, **AI apps**, and **More** for settings, license and updates.
 - **System tray** icon with Open / Add / Exit.
 - **Balloon notifications** on Completed / Failed (WinForms hidden NotifyIcon — no AUMID needed).
 - **Single-instance**: launching PDM a second time focuses the existing window.
@@ -264,7 +274,7 @@ You are free to:
 Perfect Download Manager is free and open source. If you find it useful, consider:
 
 - ⭐ **Star this repository** to help others discover it
-- 💬 **Join discussions** and help other users
+- 💬 **Answer questions** in Issues and help other users
 - 🐛 **Report bugs** and suggest features
 - 🔧 **Contribute code** or documentation
 - 💎 **Get Premium Support** to help sustain development
@@ -274,8 +284,7 @@ Perfect Download Manager is free and open source. If you find it useful, conside
 ## 📧 Contact & Community
 
 - **Website**: [PerfectDownloadManager.com](https://PerfectDownloadManager.com)
-- **GitHub Discussions**: [Community Forum](https://github.com/yourusername/PDM/discussions)
-- **Issues**: [Bug Reports & Feature Requests](https://github.com/yourusername/PDM/issues)
+- **Issues**: [Bug Reports & Feature Requests](https://github.com/vpbgkt/Perfect-Download-Manager/issues)
 - **Email**: support@perfectdownloadmanager.com
 - **Premium Support**: [Get Priority Help](https://perfectdownloadmanager.com/support)
 

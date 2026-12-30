@@ -8,13 +8,21 @@ hosted on Cloudflare Pages for free.
 
 ```
 website/
-├── index.html            Landing page (hero, features, download, extension, FAQ)
+├── index.html            Landing page (hero, features, download, extension, phone links, AI apps, FAQ)
+├── features/ faq/        All features, all questions
+├── ai-apps/              PDM for Claude, Codex, Cursor and other AI apps
+├── send-links-from-phone/
+├── downloads/            Pages for Windows 10 and Windows 11
+├── alternatives/ vs/     Comparisons
+├── blog/
+├── send/                 The page phones use to send links (an app, not marketing)
+├── llms.txt              Plain-text description of PDM for AI engines
 ├── privacy.html          Privacy policy (mirrors /PRIVACY.md at the repo root)
 ├── _headers              Cloudflare Pages security + cache headers
 ├── robots.txt
 ├── sitemap.xml
 └── assets/
-    ├── css/styles.css    All styles
+    ├── css/styles.css    All styles. After a change, raise ?v= in every page: browsers keep the file for a year
     ├── js/main.js        Mobile nav + footer year
     └── img/              Logos, favicons, and the Open Graph social preview
 ```

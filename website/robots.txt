@@ -45,4 +45,5 @@ Allow: /
 User-agent: *
 Allow: /
 
+# A plain-text description of PDM for AI engines: https://perfectdownloadmanager.com/llms.txt
 Sitemap: https://perfectdownloadmanager.com/sitemap.xml

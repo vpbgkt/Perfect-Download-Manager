@@ -15,7 +15,7 @@
 
     <link rel="icon" type="image/x-icon" href="/assets/img/favicon.ico" />
     <link rel="canonical" href="https://perfectdownloadmanager.com/blog/how-multi-threaded-downloading-works.html" />
-    <link rel="stylesheet" href="/assets/css/styles.css" />
+    <link rel="stylesheet" href="/assets/css/styles.css?v=1.6.0" />
 
     <script type="application/ld+json">
     {
@@ -107,8 +107,8 @@
             The gains are biggest on large files, high-latency connections, and servers that throttle each
             connection. On a tiny file or a server that caps total bandwidth per user regardless of connections,
             the difference is smaller. There are also diminishing returns: past a certain point, more connections
-            add overhead without adding speed, which is why PDM lets you tune the count (up to 32) rather than
-            forcing a fixed number.
+            add overhead without adding speed, which is why PDM lets you choose fewer than its 8
+            connections per download.
         </p>
 
         <h2>How PDM does it</h2>

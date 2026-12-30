@@ -483,6 +483,50 @@ code {
     font-size: 0.94rem;
 }
 
+a.feature {
+    color: inherit;
+    display: block;
+}
+
+a.feature:hover {
+    color: inherit;
+    text-decoration: none;
+}
+
+.feature-icon svg {
+    display: block;
+    width: 28px;
+    height: 28px;
+    color: var(--accent-strong);
+}
+
+.subsection-title {
+    text-align: center;
+    font-size: 1.4rem;
+    margin: 64px 0 24px;
+}
+
+/* ---------- Pictures of the app ---------- */
+
+.shot-img,
+.shot img {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin: 0 auto;
+}
+
+.shot {
+    margin: 28px 0;
+}
+
+.shot figcaption {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 0.88rem;
+    color: var(--fg-muted);
+}
+
 /* ---------- Download ---------- */
 
 .download-grid {
@@ -937,6 +981,27 @@ code {
 
 .article .cta-row { margin-top: 28px; }
 
+.article pre {
+    overflow-x: auto;
+    margin: 0 0 1rem;
+    padding: 16px 18px;
+    background: var(--bg-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    line-height: 1.7;
+}
+
+.article pre code {
+    padding: 0;
+    background: none;
+}
+
+/* Headings reached by a link stay clear of the sticky header. */
+.article h2[id],
+.section[id] {
+    scroll-margin-top: 72px;
+}
+
 /* ---------- Comparison table (alternatives pages) ---------- */
 
 .compare-wrap {
@@ -982,6 +1047,16 @@ code {
 
 .compare-table td {
     color: var(--fg-muted);
+}
+
+/* Tables with sentences in the first column: let it wrap and fit a phone. */
+.compare-table-text {
+    min-width: 0;
+}
+
+.compare-table-text tbody th {
+    white-space: normal;
+    width: 38%;
 }
 
 .compare-table .col-pdm {

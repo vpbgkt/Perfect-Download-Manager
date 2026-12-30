@@ -40,6 +40,7 @@ coverage/
 
 # PDM runtime artifacts (local state — never commit)
 downloads/
+!website/downloads/
 smoketest/
 *.pdmdownload
 *.pdmstate
