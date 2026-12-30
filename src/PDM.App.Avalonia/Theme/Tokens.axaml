@@ -41,6 +41,7 @@
             <SolidColorBrush x:Key="AppWindowBackgroundBrush" Color="#F4F5F7" />
             <SolidColorBrush x:Key="AppCardBackgroundBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="AppCardBorderBrush" Color="#E6E8EC" />
+            <SolidColorBrush x:Key="AppControlBorderBrush" Color="#D0D5DD" />
             <SolidColorBrush x:Key="AppSidebarBackgroundBrush" Color="#FBFBFC" />
             <SolidColorBrush x:Key="AppToolbarBackgroundBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="AppTextPrimaryBrush" Color="#101828" />
@@ -62,6 +63,10 @@
             <SolidColorBrush x:Key="StatusInfoSubtleBrush" Color="#2563EB" Opacity="0.14" />
             <SolidColorBrush x:Key="StatusNeutralBrush" Color="#667085" />
             <SolidColorBrush x:Key="StatusNeutralSubtleBrush" Color="#667085" Opacity="0.12" />
+
+            <!-- The user's phones, so they never look like a status. -->
+            <SolidColorBrush x:Key="PhoneBrush" Color="#7C3AED" />
+            <SolidColorBrush x:Key="PhoneSubtleBrush" Color="#7C3AED" Opacity="0.12" />
         </ResourceDictionary>
 
         <!-- ============================= Dark ============================= -->
@@ -69,6 +74,7 @@
             <SolidColorBrush x:Key="AppWindowBackgroundBrush" Color="#151619" />
             <SolidColorBrush x:Key="AppCardBackgroundBrush" Color="#1E2024" />
             <SolidColorBrush x:Key="AppCardBorderBrush" Color="#2C2F35" />
+            <SolidColorBrush x:Key="AppControlBorderBrush" Color="#444851" />
             <SolidColorBrush x:Key="AppSidebarBackgroundBrush" Color="#191A1E" />
             <SolidColorBrush x:Key="AppToolbarBackgroundBrush" Color="#1E2024" />
             <SolidColorBrush x:Key="AppTextPrimaryBrush" Color="#F2F4F7" />
@@ -89,6 +95,9 @@
             <SolidColorBrush x:Key="StatusInfoSubtleBrush" Color="#60A5FA" Opacity="0.18" />
             <SolidColorBrush x:Key="StatusNeutralBrush" Color="#98A2B3" />
             <SolidColorBrush x:Key="StatusNeutralSubtleBrush" Color="#98A2B3" Opacity="0.16" />
+
+            <SolidColorBrush x:Key="PhoneBrush" Color="#A78BFA" />
+            <SolidColorBrush x:Key="PhoneSubtleBrush" Color="#A78BFA" Opacity="0.18" />
         </ResourceDictionary>
 
     </ResourceDictionary.ThemeDictionaries>

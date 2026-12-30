@@ -7,11 +7,23 @@ The feature is off until you switch it on.
 
 ## Set it up
 
-1. In PDM, choose **More > AI apps**, then **Switch on**. PDM downloads a small helper (about 4 MB).
+1. At the top of the PDM window, choose **AI apps**, then **Switch on**. PDM downloads a small helper (about 4 MB).
 2. Choose **Connect** next to your app and restart that app.
 
 PDM can connect Claude Desktop, Claude Code, Codex, Cursor, VS Code and the command line. For any other app that
 supports MCP, type its name, choose **Get settings** and paste the result into the app.
+
+Only AI apps on your PC can use PDM. AI websites such as chatgpt.com and claude.ai, and the Microsoft Copilot app,
+cannot use it yet. If you ask them, they may make up steps that do not work.
+
+## Choose where files go
+
+Name the folder when you ask, on any drive: "Download this with PDM and save it in D:\Models." PDM shows the folder in
+its question, and you can change it there. Without a folder, the file goes to your PDM download folder.
+
+To let an app save somewhere without a question, choose **Allow a folder without asking** below that app in
+the **AI apps** window. That covers the folder and everything below it, and you can pick a whole drive. Choose the cross next
+to a folder to be asked again.
 
 ## What an AI app can do
 
@@ -24,7 +36,8 @@ supports MCP, type its name, choose **Get settings** and paste the result into t
 
 ## When PDM asks you
 
-PDM asks in its own window before a download starts. You can choose **Don't ask again** for one app and one folder.
+PDM asks in its own window before a download starts, except for folders you allowed. **Don't ask again** in that window
+allows the folder shown.
 PDM still asks:
 
 - for programs and scripts

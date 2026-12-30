@@ -147,6 +147,77 @@
         <Setter Property="Background" Value="{DynamicResource AppHoverBrush}" />
     </Style>
 
+    <!-- Secondary button beside a brand one: a thin border instead of a gray fill. -->
+    <Style Selector="Button.outline">
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.outline /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AppCardBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.outline:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AppHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppControlBorderBrush}" />
+    </Style>
+
+    <!-- Quiet "remove this one" icon button: turns red under the pointer. -->
+    <Style Selector="Button.remove">
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.remove:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource StatusErrorSubtleBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource StatusErrorBrush}" />
+    </Style>
+
+    <!-- ================= Tints ================= -->
+    <!-- A light wash of one color, with any icon inside in the full color. Text keeps the
+         normal color, so it stays readable and the color is never the only sign. -->
+    <Style Selector="Border.tint.info">
+        <Setter Property="Background" Value="{DynamicResource StatusInfoSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.tint.info TextBlock.glyph">
+        <Setter Property="Foreground" Value="{DynamicResource StatusInfoBrush}" />
+    </Style>
+    <Style Selector="Border.tint.warning">
+        <Setter Property="Background" Value="{DynamicResource StatusWarningSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.tint.warning TextBlock.glyph">
+        <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}" />
+    </Style>
+    <Style Selector="Border.tint.success">
+        <Setter Property="Background" Value="{DynamicResource StatusSuccessSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.tint.success TextBlock.glyph">
+        <Setter Property="Foreground" Value="{DynamicResource StatusSuccessBrush}" />
+    </Style>
+    <Style Selector="Border.tint.neutral">
+        <Setter Property="Background" Value="{DynamicResource StatusNeutralSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.tint.neutral TextBlock.glyph">
+        <Setter Property="Foreground" Value="{DynamicResource StatusNeutralBrush}" />
+    </Style>
+    <Style Selector="Border.tint.phone">
+        <Setter Property="Background" Value="{DynamicResource PhoneSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.tint.phone TextBlock.glyph">
+        <Setter Property="Foreground" Value="{DynamicResource PhoneBrush}" />
+    </Style>
+
+    <!-- Square behind one icon, at the start of a row or a heading. -->
+    <Style Selector="Border.tile">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.tile > TextBlock.glyph">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
     <!-- ================= Inputs ================= -->
     <Style Selector="TextBox">
         <Setter Property="CornerRadius" Value="7" />

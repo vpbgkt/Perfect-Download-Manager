@@ -1,10 +1,12 @@
 using System.Net;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -98,6 +100,7 @@ public sealed class AiAppWindowTests
             UiSnapshot.ApplyAppTheme(window);
             window.Show();
             Assert.False(Find<StackPanel>(window, "AppsPanel").IsVisible);
+            Assert.True(Find<Border>(window, "WebNote").IsEffectivelyVisible); // before anybody switches it on
             UiSnapshot.Save(window, "ai-apps-off");
             Find<Button>(window, "SwitchButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await UntilAsync(() => Find<TextBlock>(window, "ResultText").IsVisible);
@@ -106,14 +109,26 @@ public sealed class AiAppWindowTests
             // On, with one app connected.
             await store.SetEnabledAsync(true);
             await store.AddAsync("claude", "Claude Desktop");
-            await store.SetFolderAsync("claude", @"C:\Users\me\project", allowed: true);
-            await UntilAsync(() => Rows(window).Any(r => r.CanAskAgain));
+            await UntilAsync(() => Rows(window).Any(r => r.IsConnected));
             Assert.Equal(["Disconnect", "Connect"], Rows(window).Select(r => r.ButtonText));
             UiSnapshot.Save(window, "ai-apps-on");
 
-            window.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == "Always ask")
-                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            await UntilAsync(() => Rows(window).All(r => !r.CanAskAgain));
+            // The user allows folders up front, and takes one back.
+            await window.AllowFolderAsync(service.Entries[0], @"C:\Windows\System32");
+            Assert.StartsWith("PDM cannot allow that folder", Find<TextBlock>(window, "ResultText").Text);
+            await window.AllowFolderAsync(service.Entries[0], @"C:\Users\me\project");
+            await window.AllowFolderAsync(service.Entries[0], @"D:\");
+            await UntilAsync(() => Folders(window).SequenceEqual([@"C:\Users\me\project", @"D:\"]));
+            UiSnapshot.Save(window, "ai-apps-folders");
+            window.RequestedThemeVariant = ThemeVariant.Dark;
+            UiSnapshot.Save(window, "ai-apps-folders-dark");
+            window.RequestedThemeVariant = ThemeVariant.Light;
+
+            Button? remove = null;
+            await UntilAsync(() => (remove = window.GetVisualDescendants().OfType<Button>().SingleOrDefault(
+                b => AutomationProperties.GetName(b) == @"Ask again when Claude Desktop saves in D:\")) is not null);
+            remove!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => Folders(window).SequenceEqual([@"C:\Users\me\project"]));
 
             Find<TextBox>(window, "OtherName").Text = "My agent";
             Find<Button>(window, "OtherButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -128,6 +143,9 @@ public sealed class AiAppWindowTests
 
     private static AiAppRow[] Rows(Window window) =>
         (Find<ItemsControl>(window, "AppsList").ItemsSource as AiAppRow[]) ?? [];
+
+    private static IEnumerable<string> Folders(Window window) =>
+        Rows(window).SelectMany(row => row.Folders).Select(row => row.Folder);
 
     private static AiRequestDialog Open(AiPrompt prompt)
     {

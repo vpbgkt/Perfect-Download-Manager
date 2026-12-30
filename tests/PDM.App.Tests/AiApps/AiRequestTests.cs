@@ -116,6 +116,16 @@ public sealed class AiRequestTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(@"D:\Models\new", @"D:\", true)]
+    [InlineData(@"D:\", @"D:\", true)]
+    [InlineData(@"D:\Models", @"D:\Models\", true)]
+    [InlineData(@"E:\Models", @"D:\", false)]
+    [InlineData(@"D:\Models-other", @"D:\Models", false)]
+    [InlineData(@"D:\", @"D:\Models", false)]
+    public void A_whole_drive_can_be_allowed(string folder, string allowed, bool inside) =>
+        Assert.Equal(inside, AiAppRules.IsInside(folder, allowed));
+
+    [Theory]
     [InlineData("setup.exe", "")]
     [InlineData("tool.PS1", "")]
     [InlineData("page.exe.", "")]

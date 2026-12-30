@@ -22,8 +22,8 @@ PDM shows the link in a small window. Nothing opens until you press **Open**:
 | A web page | Opens it in your browser |
 | A file | Asks where to save it. You can open it in the browser instead |
 
-PDM keeps your last 10 links under **Send links from phone**, so you can open one later or again. You can remove
-each link or clear the list.
+PDM keeps your last 10 links under **Send links from phone**, so you can open one later or again. They are grouped by
+color: **New** is blue, **Not opened** is amber and **Opened** is green. You can remove each link or clear the list.
 
 Links arrive while PDM is running. To get them right away, turn on **Start PDM with Windows and keep
 it running** in the same window. There you can also remove a phone.

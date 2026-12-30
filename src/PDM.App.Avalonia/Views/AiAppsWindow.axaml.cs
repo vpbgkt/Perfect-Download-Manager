@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using PDM.App.AiApps;
 
@@ -9,22 +10,32 @@ namespace PDM.App.Avalonia.Views;
 /// <summary>One app in the list.</summary>
 public sealed record AiAppRow(AiAppEntry Entry)
 {
-    private ConnectedAiApp? Connected => Entry.Connected;
+    public bool IsConnected => Entry.Connected is not null;
 
     public string Name => Entry.Name;
-    public string ButtonText => Connected is null ? "Connect" : "Disconnect";
-    public bool CanAskAgain => Connected is { Folders.Count: > 0 };
+    public string ButtonText => IsConnected ? "Disconnect" : "Connect";
 
-    public string Detail => Connected switch
+    public string Detail => Entry.Connected switch
     {
         null => "Not connected",
-        { Folders.Count: 0 } => "Connected. PDM asks every time.",
-        _ => $"Connected. PDM does not ask for files saved to {string.Join(", ", Connected.Folders)}."
+        { Folders.Count: 0 } => "Connected. PDM asks before every download.",
+        _ => "Connected. PDM asks, except for files saved in:"
     };
+
+    /// <summary>Where this app may save without asking.</summary>
+    public IReadOnlyList<AiFolderRow> Folders { get; } =
+        Entry.Connected?.Folders.Select(folder => new AiFolderRow(Entry.Id, Entry.Name, folder)).ToArray() ?? [];
 
     /// <summary>What a screen reader says for the row's buttons.</summary>
     public string ButtonLabel => $"{ButtonText} {Name}";
-    public string AlwaysAskLabel => $"Always ask for {Name}";
+    public string AllowLabel => $"Allow a folder for {Name}";
+}
+
+/// <summary>A folder one app may save in without asking.</summary>
+public sealed record AiFolderRow(string AppId, string AppName, string Folder)
+{
+    /// <summary>What a screen reader says for the row's button.</summary>
+    public string RemoveLabel => $"Ask again when {AppName} saves in {Folder}";
 }
 
 /// <summary>One line of the activity list.</summary>
@@ -66,12 +77,19 @@ public partial class AiAppsWindow : Window
     private void Refresh()
     {
         bool on = _service.Store.Enabled;
-        StateText.Text = _busy ? "One moment..." : on ? "AI apps are on." : "AI apps are off. Switching them on downloads a small helper (about 4 MB).";
+        StateText.Text = _busy ? "One moment..." : on ? "AI apps are on" : "AI apps are off";
+        StateDetail.Text = on ? "Apps you connect below can ask PDM to download." : "Switching them on downloads a small helper (about 4 MB).";
+        StateTile.Classes.Set("success", on);
+        StateTile.Classes.Set("neutral", !on);
         SwitchButton.Content = on ? "Switch off" : "Switch on";
+        SwitchButton.Classes.Set("brand", !on);
+        SwitchButton.Classes.Set("outline", on);
         SwitchButton.IsEnabled = !_busy;
         AppsPanel.IsVisible = on;
         AppsPanel.IsEnabled = !_busy;
-        AppsList.ItemsSource = _service.Entries.Select(entry => new AiAppRow(entry)).ToArray();
+        AiAppRow[] rows = _service.Entries.Select(entry => new AiAppRow(entry)).ToArray();
+        AppsList.ItemsSource = rows;
+        FolderTip.IsVisible = rows.Any(row => row.IsConnected);
 
         IReadOnlyList<AiActivity> activity = _service.Store.Activity;
         ActivityPanel.IsVisible = activity.Count > 0;
@@ -127,14 +145,37 @@ public partial class AiAppsWindow : Window
         }).ConfigureAwait(true);
     }
 
-    private async void OnAlwaysAsk(object? sender, RoutedEventArgs e)
+    private async void OnAllowFolder(object? sender, RoutedEventArgs e)
     {
-        if ((sender as Control)?.DataContext is AiAppRow { Entry.Connected: { } app })
+        if ((sender as Control)?.DataContext is not AiAppRow { Entry: var entry })
         {
-            foreach (string folder in app.Folders)
-            {
-                await _service.Store.SetFolderAsync(app.Id, folder, allowed: false).ConfigureAwait(true);
-            }
+            return;
+        }
+
+        IReadOnlyList<IStorageFolder> picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = $"Choose where {entry.Name} may save without asking",
+            AllowMultiple = false
+        }).ConfigureAwait(true);
+
+        // "This PC" and other places without a path on disk have none.
+        if (picked.Count > 0)
+        {
+            await AllowFolderAsync(entry, picked[0].TryGetLocalPath() ?? string.Empty).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Allows the folder the user picked, or says why PDM will keep asking about it.</summary>
+    internal Task AllowFolderAsync(AiAppEntry entry, string folder) => RunAsync(async () =>
+        await _service.AllowFolderAsync(entry.Id, folder).ConfigureAwait(true)
+            ? $"{entry.Name} can now save in {folder} without asking. PDM still asks about programs."
+            : "PDM cannot allow that folder. Choose an ordinary folder on this PC, not one of Windows or a hidden one.");
+
+    private async void OnRemoveFolder(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is AiFolderRow row)
+        {
+            await _service.Store.SetFolderAsync(row.AppId, row.Folder, allowed: false).ConfigureAwait(true);
         }
     }
 
@@ -154,6 +195,7 @@ public partial class AiAppsWindow : Window
             ManualJson.Text = _manual.Json;
             ManualPanel.IsVisible = true;
             OtherName.Text = string.Empty;
+            Dispatcher.UIThread.Post(ManualPanel.BringIntoView, DispatcherPriority.Background); // once it has a size
             return null;
         }).ConfigureAwait(true);
     }

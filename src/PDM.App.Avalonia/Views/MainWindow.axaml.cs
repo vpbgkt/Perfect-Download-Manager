@@ -564,6 +564,54 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// Drops words from the toolbar as it gets narrower, least important first, so everything stays inside the
+    /// window. Each button keeps its icon and tooltip. The widths leave room for the buttons that appear with a
+    /// selection, so nothing jumps when the user picks a download. MainWindowTests checks them.
+    /// Set here and not by a style: a style hides a word only after its button was first measured with it.
+    /// </summary>
+    private void FitToolbar(object? sender, SizeChangedEventArgs e)
+    {
+        double width = e.NewSize.Width;
+        ResumeText.IsVisible = PauseText.IsVisible = CopyLinkText.IsVisible = DeleteText.IsVisible = width >= 1040;
+        OpenBrowserText.IsVisible = AiAppsText.IsVisible = width >= 755;
+        AddDownloadText.IsVisible = MoreText.IsVisible = width >= 620;
+    }
+
+    /// <summary>Copies the link of the download the menu was opened on.</summary>
+    private void OnCopyLink(object? sender, RoutedEventArgs e) =>
+        _ = CopyLinksAsync(_viewModel.SelectedItem is { } item ? [item] : []);
+
+    /// <summary>Copies the links of the ticked downloads, or of the focused one when nothing is ticked.</summary>
+    private void OnCopySelectedLinks(object? sender, RoutedEventArgs e)
+    {
+        DownloadItemViewModel[] ticked = _viewModel.Items.Where(i => i.IsSelected).ToArray();
+        _ = CopyLinksAsync(ticked.Length > 0 || _viewModel.SelectedItem is not { } focused ? ticked : [focused]);
+    }
+
+    /// <summary>One link per line, which is also what Bulk add reads.</summary>
+    private async Task CopyLinksAsync(IReadOnlyList<DownloadItemViewModel> items)
+    {
+        string[] links = items.Select(i => i.SourceUrl).Where(link => link.Length > 0).ToArray();
+        if (links.Length == 0 || Clipboard is not { } clipboard)
+        {
+            _notifier.ShowInfo("Copy link", "There is no link to copy.");
+            return;
+        }
+
+        try
+        {
+            await clipboard.SetTextAsync(string.Join(Environment.NewLine, links)).ConfigureAwait(true);
+            _notifier.ShowSuccess(links.Length == 1 ? "Link copied" : $"{links.Length} links copied",
+                links.Length == 1 ? items[0].FileName : "One link per line.");
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or TimeoutException)
+        {
+            // Another program is holding the clipboard.
+            _notifier.ShowError("Copy link", "Windows did not let PDM copy. Try again.");
+        }
+    }
+
+    /// <summary>
     /// Double-clicking a download <em>row</em> opens the file (matches everyday desktop behaviour).
     /// Guarded so double-clicking the column-header bar (or a row's checkbox) never opens anything:
     /// the gesture only counts when it originates inside a <see cref="DataGridRow"/> and not on a

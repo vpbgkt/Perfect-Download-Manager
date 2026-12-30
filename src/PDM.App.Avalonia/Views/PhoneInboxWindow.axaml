@@ -3,15 +3,23 @@
         xmlns:views="using:PDM.App.Avalonia.Views"
         x:Class="PDM.App.Avalonia.Views.PhoneInboxWindow"
         Title="Links from your phone"
-        Width="580" SizeToContent="Height" MaxHeight="560"
+        Width="600" SizeToContent="Height" MaxHeight="600"
         CanResize="False" ShowInTaskbar="True"
         WindowStartupLocation="CenterScreen">
     <DockPanel Margin="20">
-        <TextBlock x:Name="HeadingText" DockPanel.Dock="Top" Classes="h2" Margin="0,0,0,6" />
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,0,0,14">
+            <Border Classes="tile tint phone" Width="40" Height="40">
+                <TextBlock Classes="glyph" Text="&#xE8EA;" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                <TextBlock x:Name="HeadingText" Classes="h1" />
+                <TextBlock Classes="secondary" Text="Choose which to open. Nothing opens by itself." />
+            </StackPanel>
+        </Grid>
 
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,14,0,0">
-            <Button Content="Remove all" MinWidth="100" Click="OnRemoveAll" />
-            <Button Content="Close" MinWidth="90" Click="OnClose" IsCancel="True" />
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
+            <Button Classes="outline" Content="Remove all" MinWidth="100" Click="OnRemoveAll" />
+            <Button Classes="outline" Content="Close" MinWidth="90" Click="OnClose" IsCancel="True" />
         </StackPanel>
 
         <views:PhoneLinkList x:Name="Links" />

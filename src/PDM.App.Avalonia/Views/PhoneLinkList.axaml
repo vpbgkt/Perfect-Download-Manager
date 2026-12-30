@@ -3,28 +3,56 @@
              xmlns:views="using:PDM.App.Avalonia.Views"
              x:Class="PDM.App.Avalonia.Views.PhoneLinkList">
     <UserControl.DataTemplates>
+        <!-- One group: a colored band with its name, then its links -->
+        <DataTemplate DataType="views:PhoneLinkGroup">
+            <Border Background="{DynamicResource AppCardBackgroundBrush}" BorderBrush="{DynamicResource AppCardBorderBrush}"
+                    BorderThickness="1" CornerRadius="10" ClipToBounds="True" Margin="0,0,0,10">
+                <StackPanel>
+                    <Border Classes="tint" Padding="12,7"
+                            Classes.info="{Binding First.IsNew}"
+                            Classes.warning="{Binding First.IsWaiting}"
+                            Classes.success="{Binding First.IsOpened}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Classes="glyph" Text="{Binding Glyph}" />
+                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource AppTextPrimaryBrush}" />
+                            <TextBlock Classes="secondary" Text="{Binding Rows.Count}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <ItemsControl ItemsSource="{Binding Rows}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
         <DataTemplate DataType="views:PhoneLinkRow">
-            <Border Padding="0,8" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource AppDividerBrush}">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Address}" TextTrimming="CharacterEllipsis"
-                                   ToolTip.Tip="{Binding Address}" />
-                        <TextBlock Classes="caption" Text="{Binding Detail}" />
+            <Border Padding="12,9" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource AppDividerBrush}">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                    <Border Classes="tile tint" Margin="0,0,12,0"
+                            Classes.info="{Binding IsNew}"
+                            Classes.warning="{Binding IsWaiting}"
+                            Classes.success="{Binding IsOpened}">
+                        <TextBlock Classes="glyph" Text="{Binding Glyph}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1" Background="Transparent"
+                                ToolTip.Tip="{Binding Address}">
+                        <TextBlock Text="{Binding Site}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Rest}" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasRest}" />
+                        <TextBlock Classes="caption" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <Button Grid.Column="1" Content="{Binding OpenText}" Classes.brand="{Binding Link.IsNew}" Click="OnOpen"
-                            VerticalAlignment="Center" AutomationProperties.Name="{Binding OpenLabel}" />
-                    <Button Grid.Column="2" Content="Remove" Click="OnRemove"
-                            VerticalAlignment="Center" AutomationProperties.Name="{Binding RemoveLabel}" />
+                    <Button Grid.Column="2" Content="{Binding OpenText}" MinWidth="88" Margin="12,0,4,0" Click="OnOpen"
+                            Classes.brand="{Binding IsNew}" Classes.outline="{Binding !IsNew}"
+                            HorizontalContentAlignment="Center" VerticalAlignment="Center"
+                            AutomationProperties.Name="{Binding OpenLabel}" />
+                    <Button Grid.Column="3" Classes="ghost remove" Click="OnRemove" ToolTip.Tip="Remove"
+                            AutomationProperties.Name="{Binding RemoveLabel}">
+                        <TextBlock Classes="glyph" Text="&#xE74D;" />
+                    </Button>
                 </Grid>
             </Border>
         </DataTemplate>
     </UserControl.DataTemplates>
 
     <ScrollViewer>
-        <StackPanel Margin="0,0,12,0">
-            <ItemsControl x:Name="NewLinks" />
-            <TextBlock x:Name="EarlierText" Classes="caption" Text="Earlier" FontWeight="SemiBold" Margin="0,14,0,0" />
-            <ItemsControl x:Name="EarlierLinks" />
-        </StackPanel>
+        <ItemsControl x:Name="Groups" />
     </ScrollViewer>
 </UserControl>

@@ -35,19 +35,20 @@ To uninstall: use **Settings → Apps** in Windows, or run `msiexec /x PDM-1.0.0
 ## Downloading
 
 - **Add a single URL**: click **Add Download**, paste the URL, hit Enter.
-- **Add many URLs at once**: click **Add Many**, paste one URL per line.
-- **From your browser**: drag any link onto the PDM window, or install the browser extension
+- **Add many URLs at once**: click the arrow next to **Add Download**, then **Bulk add**, and paste one URL per line.
+- **From your browser**: install the browser extension
   via **toolbar → Browser Setup** (guided wizard — see [BROWSER-EXTENSION.md](BROWSER-EXTENSION.md)).
   After the extension is installed you can right-click → *Download with PDM* on any link.
 - Downloads split into multiple parallel connections automatically, resume after interruptions,
   and land in category-specific folders under `%USERPROFILE%\Downloads\PDM\` by default.
 
 - **From your phone**: the arrow next to **Add Download**, then **Send links from phone** (see [PHONE-LINKS.md](PHONE-LINKS.md)).
-- **From an AI app** such as Claude or Cursor: **More > AI apps** (see [AI-APPS.md](AI-APPS.md)).
+- **From an AI app** such as Claude or Cursor: **AI apps** at the top of the window (see [AI-APPS.md](AI-APPS.md)).
 
 To save somewhere else, choose **Change** next to the folder when you add a download.
 
-Right-click a download for: Open, Show in folder, Pause, Resume, Remove / Delete.
+Right-click a download for: Open, Show in folder, Copy link, Pause, Resume, Remove / Delete. **Copy link** at the top of the
+window copies the links of all ticked downloads.
 
 ## Filtering and search
 

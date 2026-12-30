@@ -58,7 +58,7 @@ public sealed class AiRequestHandler
         if (_store.Find(request.Key) is not { } app)
         {
             return AgentReply.Failed(AgentError.NotConnected,
-                "This app is not connected to PDM. In PDM, open More > AI apps and choose Connect.");
+                "This app is not connected to PDM. In PDM, open AI apps and choose Connect.");
         }
 
         long started = _time.GetTimestamp();

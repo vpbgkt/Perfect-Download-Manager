@@ -92,7 +92,7 @@ There is no account, no analytics and no advertising.
 
 ### AI apps (optional)
 
-Off until you switch it on in PDM under More > AI apps. AI apps you connect can then ask PDM to
+Off until you switch it on in PDM under AI apps. AI apps you connect can then ask PDM to
 download files.
 
 - **What an AI app sees:** the name, size, site and progress of the files *it* asked for, and the

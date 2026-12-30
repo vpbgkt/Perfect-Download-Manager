@@ -3,73 +3,100 @@
         xmlns:views="using:PDM.App.Avalonia.Views"
         x:Class="PDM.App.Avalonia.Views.PhoneLinksWindow"
         Title="Send links from phone"
-        Width="580" SizeToContent="Height" MaxHeight="760"
+        Width="600" SizeToContent="Height" MaxHeight="690"
         CanResize="False" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
-    <ScrollViewer>
-        <StackPanel Margin="20" Spacing="14">
-            <StackPanel Spacing="4">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="20,20,20,16">
+            <Border Classes="tile tint phone" Width="40" Height="40">
+                <TextBlock Classes="glyph" Text="&#xE8EA;" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                 <TextBlock Classes="h1" Text="Send links from your phone" />
                 <TextBlock Classes="secondary" TextWrapping="Wrap"
-                           Text="Share a link on your phone and it arrives here, where you choose whether to open it. Links are encrypted, so only this PC can read them." />
+                           Text="Links arrive here and you choose which to open. Only this PC can read them." />
             </StackPanel>
+        </Grid>
 
-            <!-- The last links -->
-            <StackPanel x:Name="LinksPanel" Spacing="4" IsVisible="False">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="h2" Text="Recent links" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Classes="ghost" Content="Clear" Click="OnClearLinks"
-                            AutomationProperties.Name="Clear recent links" />
-                </Grid>
-                <views:PhoneLinkList x:Name="Links" MaxHeight="260" />
-            </StackPanel>
+        <Button DockPanel.Dock="Bottom" Classes="outline" Content="Close" MinWidth="90" Margin="20,12,20,20"
+                HorizontalAlignment="Right" Click="OnClose" IsCancel="True" />
 
-            <!-- Pairing -->
-            <Border Classes="card">
-                <StackPanel Spacing="12">
-                    <StackPanel x:Name="CodePanel" Spacing="12" IsVisible="False">
-                        <views:QrCodeView x:Name="Code" Width="280" Height="280" HorizontalAlignment="Center"
-                                          AutomationProperties.Name="Pairing code to scan with your phone" />
-                        <TextBlock TextAlignment="Center" TextWrapping="Wrap"
-                                   Text="Point your phone's camera at the code and open the link." />
-                        <TextBlock x:Name="CountdownText" Classes="caption" TextAlignment="Center" />
-                    </StackPanel>
-                    <TextBlock x:Name="PairingText" TextWrapping="Wrap" IsVisible="False" />
-                    <Button x:Name="PairButton" Content="Pair a phone" Classes="brand" MinWidth="140"
-                            HorizontalAlignment="Center" Click="OnPair" />
+        <ScrollViewer>
+            <StackPanel Margin="20,0" Spacing="16">
+                <!-- The last links. Out of the way while a code is on show, so the code fits the window. -->
+                <StackPanel x:Name="LinksPanel" Spacing="8" IsVisible="False">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="h2" Text="Recent links" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="ghost" Content="Clear" Click="OnClearLinks"
+                                AutomationProperties.Name="Clear recent links" />
+                    </Grid>
+                    <views:PhoneLinkList x:Name="Links" MaxHeight="300" />
                 </StackPanel>
-            </Border>
 
-            <!-- Paired phones -->
-            <StackPanel x:Name="PhonesPanel" Spacing="8" IsVisible="False">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="h2" Text="Paired phones" />
-                    <TextBlock x:Name="ConnectionText" Grid.Column="1" Classes="caption" VerticalAlignment="Center" />
-                </Grid>
-                <ItemsControl x:Name="PhonesList">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="views:PhoneRow">
-                            <Grid ColumnDefinitions="*,Auto" Margin="0,4">
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Classes="caption" Text="{Binding Detail}" />
-                                </StackPanel>
-                                <Button Grid.Column="1" Content="Remove" Click="OnRemovePhone"
-                                        AutomationProperties.Name="{Binding RemoveLabel}" />
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <!-- Phones: pairing and the paired ones -->
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <TextBlock Classes="h2" Text="Your phones" VerticalAlignment="Center" />
+                        <Border x:Name="ConnectionBadge" Grid.Column="1" Classes="badge tint">
+                            <TextBlock x:Name="ConnectionText" Foreground="{DynamicResource AppTextPrimaryBrush}" />
+                        </Border>
+                        <Button x:Name="PairButton" Grid.Column="2" Content="Pair a phone" MinWidth="120"
+                                HorizontalContentAlignment="Center" Click="OnPair" />
+                    </Grid>
+                    <Border Background="{DynamicResource AppCardBackgroundBrush}" BorderBrush="{DynamicResource AppCardBorderBrush}"
+                            BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+                        <StackPanel>
+                            <StackPanel x:Name="CodePanel" Spacing="12" Margin="14" IsVisible="False">
+                                <views:QrCodeView x:Name="Code" Width="248" Height="248" HorizontalAlignment="Center"
+                                                  AutomationProperties.Name="Pairing code to scan with your phone" />
+                                <TextBlock TextAlignment="Center" TextWrapping="Wrap"
+                                           Text="Point your phone's camera at the code and open the link." />
+                                <TextBlock x:Name="CountdownText" Classes="caption" TextAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock x:Name="PairingText" TextWrapping="Wrap" Margin="14,12" />
+                            <ItemsControl x:Name="PhonesList" Margin="0,-1,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="views:PhoneRow">
+                                        <Border Padding="12,9" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource AppDividerBrush}">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                                <Border Classes="tile tint phone">
+                                                    <TextBlock Classes="glyph" Text="&#xE8EA;" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Classes="caption" Text="{Binding Detail}" />
+                                                </StackPanel>
+                                                <Button Grid.Column="2" Classes="ghost remove" Click="OnRemovePhone" ToolTip.Tip="Remove"
+                                                        AutomationProperties.Name="{Binding RemoveLabel}">
+                                                    <TextBlock Classes="glyph" Text="&#xE74D;" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Options -->
+                <StackPanel Spacing="8">
+                    <TextBlock Classes="h2" Text="Options" />
+                    <Border Background="{DynamicResource AppCardBackgroundBrush}" BorderBrush="{DynamicResource AppCardBorderBrush}"
+                            BorderThickness="1" CornerRadius="10" Padding="12,9">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Border Classes="tile tint neutral">
+                                <TextBlock Classes="glyph" Text="&#xE7E8;" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="1">
+                                <CheckBox x:Name="KeepRunningBox" Content="Start PDM with Windows and keep it running" />
+                                <TextBlock Classes="caption" TextWrapping="Wrap" Margin="28,0,0,0"
+                                           Text="While PDM is closed, links wait until you open it or they expire." />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
             </StackPanel>
-
-            <!-- Options -->
-            <StackPanel Spacing="2">
-                <CheckBox x:Name="KeepRunningBox" Content="Start PDM with Windows and keep it running" />
-                <TextBlock Classes="caption" TextWrapping="Wrap" Margin="28,0,0,0"
-                           Text="Links arrive while PDM is running. Otherwise they wait until you open it, or until they expire." />
-            </StackPanel>
-
-            <Button Content="Close" MinWidth="90" HorizontalAlignment="Right" Click="OnClose" IsCancel="True" />
-        </StackPanel>
-    </ScrollViewer>
+        </ScrollViewer>
+    </DockPanel>
 </Window>

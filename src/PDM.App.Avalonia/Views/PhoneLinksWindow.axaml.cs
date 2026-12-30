@@ -81,14 +81,28 @@ public partial class PhoneLinksWindow : Window
     private void Refresh()
     {
         IReadOnlyList<PairedPhone> phones = _service.Phones;
-        PhonesPanel.IsVisible = phones.Count > 0;
         PhonesList.ItemsSource = phones
             .Select(p => new PhoneRow(p.Id, p.Name, p.LastLink is { } last
                 ? $"Last link {last.ToLocalTime():d MMM yyyy, HH:mm}"
                 : $"Paired {p.Added.ToLocalTime():d MMM yyyy}"))
             .ToArray();
-        ConnectionText.Text = _service.Connection == PhoneLinkConnection.Connected ? "Connected" : "Connecting...";
-        LinksPanel.IsVisible = _service.Links.Count > 0;
+
+        bool connected = _service.Connection == PhoneLinkConnection.Connected;
+        ConnectionText.Text = connected ? "Connected" : "Connecting...";
+        ConnectionBadge.IsVisible = phones.Count > 0;
+        ConnectionBadge.Classes.Set("success", connected);
+        ConnectionBadge.Classes.Set("warning", !connected);
+
+        // Pairing is the next step only while there is no phone.
+        PairButton.Classes.Set("brand", phones.Count == 0);
+        PairButton.Classes.Set("outline", phones.Count > 0);
+        if (phones.Count == 0 && string.IsNullOrEmpty(PairingText.Text))
+        {
+            PairingText.Text = "No phone yet. Pair one once, then share links from any app on it.";
+        }
+
+        PairingText.IsVisible = !CodePanel.IsVisible && !string.IsNullOrEmpty(PairingText.Text);
+        LinksPanel.IsVisible = _service.Links.Count > 0 && !CodePanel.IsVisible;
     }
 
     private async void OnPair(object? sender, RoutedEventArgs e)
@@ -101,8 +115,8 @@ public partial class PhoneLinksWindow : Window
             _pairing = pairing;
             Code.Code = pairing.CreateQrCode();
             CodePanel.IsVisible = true;
-            PairingText.IsVisible = false;
             PairButton.Content = "New code";
+            Refresh();
             UpdateCountdown();
             _countdown.Start();
         }
@@ -146,7 +160,7 @@ public partial class PhoneLinksWindow : Window
         CodePanel.IsVisible = false;
         Code.Code = null;
         PairingText.Text = text;
-        PairingText.IsVisible = true;
+        Refresh();
     }
 
     private void EndPairing()
@@ -165,6 +179,8 @@ public partial class PhoneLinksWindow : Window
                 $"Remove {phone.Name}? It can no longer send links to this PC.").ConfigureAwait(true))
         {
             await _service.RemovePhoneAsync(phone.Id).ConfigureAwait(true);
+            PairingText.Text = null; // it may still say that this phone is paired
+            Refresh();
         }
     }
 

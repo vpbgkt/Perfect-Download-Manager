@@ -18,7 +18,7 @@ internal sealed class PdmClient(string? key, string pipeName = AgentPipe.Name, s
         if (string.IsNullOrWhiteSpace(key))
         {
             return AgentReply.Failed(AgentError.NotConnected,
-                "This app is not connected to PDM. In PDM, open More > AI apps and choose Connect.");
+                "This app is not connected to PDM. In PDM, open AI apps and choose Connect.");
         }
 
         request.Key = key;
@@ -29,7 +29,7 @@ internal sealed class PdmClient(string? key, string pipeName = AgentPipe.Name, s
             {
                 return AgentReply.Failed(AgentError.PdmNotRunning,
                     "Perfect Download Manager is not running, or AI apps are switched off in it. " +
-                    "Ask the user to open PDM and check More > AI apps.");
+                    "Ask the user to open PDM and check AI apps.");
             }
 
             byte[] line = JsonSerializer.SerializeToUtf8Bytes(request, AgentJsonContext.Default.AgentRequest);

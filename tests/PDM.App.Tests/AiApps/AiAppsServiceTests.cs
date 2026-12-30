@@ -42,6 +42,32 @@ public sealed class AiAppsServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_folder_the_user_allows_is_used_without_a_question()
+    {
+        string key = await _pdm.ConnectAsync("cursor", "Cursor");
+        string folder = Path.Combine(_pdm.Root, "models");
+        Assert.True(await _service.AllowFolderAsync("cursor", folder + "\\"));
+
+        AgentDownload saved = await _pdm.FinishAsync(key,
+            await _pdm.AddAsync(key, "https://files.example/a.bin", Path.Combine(folder, "new")));
+
+        Assert.Empty(_pdm.User.Questions);
+        Assert.Equal(Path.Combine(folder, "new", "a.bin"), saved.SavedTo);
+    }
+
+    [Theory]
+    [InlineData(@"C:\Windows")]
+    [InlineData(@"\\nas.example\share")]
+    [InlineData(@"C:\work\.git")]
+    [InlineData("")]
+    public async Task Some_folders_can_never_be_allowed(string folder)
+    {
+        await _pdm.ConnectAsync("cursor", "Cursor");
+        Assert.False(await _service.AllowFolderAsync("cursor", folder));
+        Assert.All(_service.Store.Apps, app => Assert.Empty(app.Folders));
+    }
+
+    [Fact]
     public async Task On_connect_use_restart_and_off()
     {
         _packs.Publish("1.0.0", "helper"u8.ToArray());

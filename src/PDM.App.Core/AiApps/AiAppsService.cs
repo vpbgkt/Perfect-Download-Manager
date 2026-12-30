@@ -202,6 +202,23 @@ public sealed class AiAppsService : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Lets an app save in a folder the user picked, and below it, without asking. PDM still asks about programs
+    /// and hidden folders.
+    /// </summary>
+    /// <returns>False when AI apps may never save there, or PDM would ask about it anyway.</returns>
+    public async Task<bool> AllowFolderAsync(string appId, string folder)
+    {
+        ArgumentNullException.ThrowIfNull(folder);
+        if (!AiAppRules.TryResolveFolder(folder, out string resolved) || AiAppRules.HasHiddenPart(resolved))
+        {
+            return false;
+        }
+
+        await Store.SetFolderAsync(appId, resolved, allowed: true).ConfigureAwait(false);
+        return true;
+    }
+
     private async Task<bool> DisconnectCoreAsync(AiAppEntry entry)
     {
         await Store.RemoveAsync(entry.Id).ConfigureAwait(false);

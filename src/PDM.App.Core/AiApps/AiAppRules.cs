@@ -109,9 +109,14 @@ public static class AiAppRules
     /// <summary>True when <paramref name="folder"/> is <paramref name="root"/> or below it.</summary>
     public static bool IsInside(string folder, string root)
     {
-        string inner = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar;
-        string outer = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)) + Path.DirectorySeparatorChar;
-        return inner.StartsWith(outer, StringComparison.OrdinalIgnoreCase);
+        return WithSeparator(folder).StartsWith(WithSeparator(root), StringComparison.OrdinalIgnoreCase);
+
+        // A drive (D:\) already ends in one.
+        static string WithSeparator(string path)
+        {
+            string full = Path.GetFullPath(path);
+            return Path.EndsInDirectorySeparator(full) ? full : full + Path.DirectorySeparatorChar;
+        }
     }
 
     /// <summary>

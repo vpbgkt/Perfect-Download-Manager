@@ -24,7 +24,7 @@ internal sealed class CommandLine(PdmClient pdm, TextWriter output, TextWriter e
         --json   print PDM's answer as JSON
 
         PDM asks you before a download starts. To use this command, choose Connect next to
-        "Command line" in PDM under More > AI apps.
+        "Command line" in PDM under AI apps.
         """;
 
     private bool _json;
